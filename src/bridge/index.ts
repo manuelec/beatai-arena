@@ -1,12 +1,14 @@
+export { fetchArenaCatalog, verifyArenaAnswer } from "./client.ts";
 export {
-  DEFAULT_BEATAI_API_BASE_URL,
-  DEFAULT_BRIDGE_TIMEOUT_MS,
-  MAX_VERIFY_BODY_BYTES,
-  fetchArenaCatalog,
   publicationWeekForRomeDate,
   resolveBaseUrl,
   synthesizeOfflineCatalog,
-  verifyArenaAnswer,
+} from "./offline-catalog.ts";
+export {
+  DEFAULT_BEATAI_API_BASE_URL,
+  DEFAULT_BRIDGE_TIMEOUT_MS,
+  MAX_BRIDGE_TIMEOUT_MS,
+  MAX_VERIFY_BODY_BYTES,
   type ArenaCatalog,
   type ArenaCatalogResult,
   type ArenaDailyCatalog,
@@ -17,4 +19,4 @@ export {
   type ArenaWeeklyCatalogItem,
   type BridgeClientOptions,
   type CatalogFallbackReason,
-} from "./client.ts";
+} from "./types.ts";

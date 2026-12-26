@@ -17,6 +17,29 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
   const len = source.length;
   let i = 0;
 
+  const templateBraceStack: number[] = [];
+
+  const scanTemplateChunk = (): void => {
+    while (i < len) {
+      if (source[i] === "\\") {
+        i += 2;
+        continue;
+      }
+      if (source[i] === "$" && source[i + 1] === "{") {
+        templateBraceStack.push(0);
+        tokens.push({ kind: "punct", value: "${" });
+        i += 2;
+        return;
+      }
+      if (source[i] === "`") {
+        i += 1;
+        tokens.push({ kind: "punct", value: "`" });
+        return;
+      }
+      i += 1;
+    }
+  };
+
   while (i < len) {
     const ch = source[i];
     const next = source[i + 1];
@@ -59,29 +82,37 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
 
     if (ch === "`") {
       i += 1;
-      let depth = 0;
-      while (i < len) {
-        if (source[i] === "\\") {
-          i += 2;
-          continue;
-        }
-        if (source[i] === "$" && source[i + 1] === "{") {
-          depth += 1;
-          i += 2;
-          continue;
-        }
-        if (source[i] === "}" && depth > 0) {
-          depth -= 1;
-          i += 1;
-          continue;
-        }
-        if (source[i] === "`" && depth === 0) {
-          i += 1;
-          break;
-        }
-        i += 1;
-      }
       tokens.push({ kind: "punct", value: "`" });
+      scanTemplateChunk();
+      continue;
+    }
+
+    if (ch === "{") {
+      if (templateBraceStack.length > 0) {
+        templateBraceStack[templateBraceStack.length - 1] += 1;
+      }
+      tokens.push({ kind: "punct", value: "{" });
+      i += 1;
+      continue;
+    }
+
+    if (ch === "}") {
+      if (templateBraceStack.length > 0) {
+        const top = templateBraceStack[templateBraceStack.length - 1];
+        if (top > 0) {
+          templateBraceStack[templateBraceStack.length - 1] = top - 1;
+          tokens.push({ kind: "punct", value: "}" });
+          i += 1;
+          continue;
+        }
+        templateBraceStack.pop();
+        tokens.push({ kind: "punct", value: "}$" });
+        i += 1;
+        scanTemplateChunk();
+        continue;
+      }
+      tokens.push({ kind: "punct", value: "}" });
+      i += 1;
       continue;
     }
 

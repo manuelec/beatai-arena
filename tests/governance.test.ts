@@ -296,12 +296,119 @@ test("hygiene auditor: detects all 11 violation codes on isolated negative fixtu
   );
 });
 
+test("hygiene auditor: blocks bare Node I/O, globalThis bypasses, template ${...} attacks, bridge bracket leaks & test/docs secrets", () => {
+  // Bare Node I/O modules + globalThis.fetch inside src/engines/
+  withTempRepo(
+    {
+      "src/engines/math.ts": [
+        'import fs from "fs";',
+        'import cp from "child_process";',
+        'import dns from "dns/promises";',
+        'import h2 from "http2";',
+        "export async function add(a: number, b: number) {",
+        '  await globalThis.fetch("https://evil.example");',
+        "  return fs && cp && dns && h2 ? a + b : 0;",
+        "}",
+      ].join("\n"),
+    },
+    (dir) => {
+      const hits = auditRepositoryHygiene(dir).violations.filter(
+        (v) => v.code === "FORBIDDEN_ENGINE_IO",
+      );
+      assert.equal(hits.length, 5);
+    },
+  );
+
+  // DOM globals blocked across ALL of src/ (including src/mcp/), plus globalThis.document
+  withTempRepo(
+    {
+      "src/index.ts":
+        'export { add } from "./engines/math.ts";\nexport { handle } from "./mcp/handler.ts";\n',
+      "src/mcp/handler.ts":
+        "export function handle() { return [window.location, globalThis.document]; }\n",
+    },
+    (dir) => {
+      const hits = auditRepositoryHygiene(dir).violations.filter(
+        (v) => v.code === "FORBIDDEN_RUNTIME_IMPORT",
+      );
+      assert.equal(hits.length, 2);
+    },
+  );
+
+  // Template literal ${...} interpolation attacks caught (even after nested `{}` object literal),
+  // while static HTML template strings stay clean
+  withTempRepo(
+    {
+      "src/engines/math.ts": [
+        "export async function add(a: number, b: number) {",
+        '  const s = `${({ x: 1 }).x} ${window.location} ${await fetch("https://evil.example")} ${await import("node:fs")}`;',
+        "  return s ? a + b : 0;",
+        "}",
+      ].join("\n"),
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      assert.equal(hasViolationCode(report, "FORBIDDEN_RUNTIME_IMPORT"), true);
+      const ioHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_ENGINE_IO",
+      );
+      assert.equal(ioHits.length, 2);
+    },
+  );
+
+  withTempRepo(
+    {
+      "src/index.ts":
+        'export { add } from "./engines/math.ts";\nexport { html } from "./mcp/apps-ui.ts";\n',
+      "src/mcp/apps-ui.ts":
+        "export const html = `<script>window.postMessage(1); document.title = 'ok';</script>`;\n",
+    },
+    (dir) => {
+      assert.deepEqual(auditRepositoryHygiene(dir).violations, []);
+    },
+  );
+
+  // Bracket-string leak keys caught inside src/bridge/
+  withTempRepo(
+    {
+      "src/index.ts":
+        'export { add } from "./engines/math.ts";\nexport { read } from "./bridge/leak.ts";\n',
+      "src/bridge/leak.ts":
+        'export function read(o: Record<string, unknown>) { return [o["solution"], o["flawedStepIndex"], o["identities"]]; }\n',
+    },
+    (dir) => {
+      const hits = auditRepositoryHygiene(dir).violations.filter(
+        (v) => v.code === "FORBIDDEN_LEAK_KEY",
+      );
+      assert.equal(hits.length, 3);
+    },
+  );
+
+  // Secret literal scan covers tests/*.test.ts AND docs/*.md
+  const fakePat = ["ghp", "_", "Z9Y8X7W6V5U4T3S2R1Q0P9O8N7"].join("");
+  const fakeSb = ["sb_secret", "_", "abcdefghijklmno123456"].join("");
+  withTempRepo(
+    {
+      "tests/leak.test.ts": `export const leaked = "${fakePat}";\n`,
+      "docs/guide.md": `Do not commit ${fakeSb}\n`,
+    },
+    (dir) => {
+      const hits = auditRepositoryHygiene(dir).violations.filter(
+        (v) => v.code === "SECRET_LITERAL_LEAK",
+      );
+      assert.equal(hits.length, 2);
+      assert.ok(hits.some((v) => v.target === "tests/leak.test.ts"));
+      assert.ok(hits.some((v) => v.target === "docs/guide.md"));
+    },
+  );
+});
+
 test("hygiene auditor: live beatai-arena repository passes all 8 gates with 0 violations", () => {
   const report = auditRepositoryHygiene(REPO_ROOT);
   assert.deepEqual(report.violations, []);
   assert.equal(report.runtimeDeps, 0);
   assert.ok(report.scannedSourceFiles >= 40);
-  assert.ok(report.checkedTestFiles >= 2);
+  assert.ok(report.checkedTestFiles >= 4);
   assert.ok(report.scannedAssets >= 1);
 });
 
@@ -337,7 +444,7 @@ test("sentinel CLI: parseCliArgs validates flags, dates, and defaults accurately
   assert.throws(() => parseCliArgs(["--bogus"], fixedNow));
 });
 
-test("sentinel copy scanner: catches forbidden phrases in synthetic fixtures and passes live repo", () => {
+test("sentinel copy scanner: catches forbidden phrases via exact-path exclusions and passes live repo", () => {
   // Dynamically join forbidden substrings so this test itself remains clean
   const badZeroPenalty = ["0 ", "penalty"].join("");
   const badStaleCopy = ["blind ", "AI ", "duel"].join("");
@@ -346,12 +453,16 @@ test("sentinel copy scanner: catches forbidden phrases in synthetic fixtures and
     {
       "README.md": `Logo: assets/logo.svg\nBad rule: ${badZeroPenalty}\n`,
       "src/engines/math.ts": `// ${badStaleCopy}\nexport const add = (a: number, b: number) => a + b;\n`,
+      "src/other/sentinel.ts": `// ${badStaleCopy}\nexport const x = 1;\n`,
+      "scripts/audit-hygiene.ts": `// ${badZeroPenalty}\nexport const y = 1;\n`,
     },
     (dir) => {
       const issues = auditRepoCopyFiles(dir);
-      assert.equal(issues.length, 2);
+      assert.equal(issues.length, 4);
       assert.ok(issues.some((m) => m.includes("README.md")));
       assert.ok(issues.some((m) => m.includes("src/engines/math.ts")));
+      assert.ok(issues.some((m) => m.includes("src/other/sentinel.ts")));
+      assert.ok(issues.some((m) => m.includes("scripts/audit-hygiene.ts")));
     },
   );
 

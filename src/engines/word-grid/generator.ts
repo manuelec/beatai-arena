@@ -30,6 +30,36 @@ export type GeneratedWeeklyWordGrid = {
   readonly insight: string;
 };
 
+/**
+ * Public Word Grid projection strictly omitting `words`, `citedWords`, and
+ * `insight`.
+ */
+export type PublicWordGridSpec = {
+  readonly locale: Locale;
+  readonly level: PuzzleLevel;
+  readonly seed: number;
+  readonly grid: readonly (readonly string[])[];
+  readonly targetCount: number;
+  readonly minWordLength: number;
+};
+
+/**
+ * Strips `words`, `citedWords`, and `insight` from a generated Word Grid and
+ * returns a defensive deep-copied public spec.
+ */
+export function toPublicWordGridSpec(
+  generated: GeneratedWeeklyWordGrid,
+): PublicWordGridSpec {
+  return {
+    locale: generated.locale,
+    level: generated.level,
+    seed: generated.seed,
+    grid: generated.grid.map((row) => [...row]),
+    targetCount: generated.targetCount,
+    minWordLength: generated.minWordLength,
+  };
+}
+
 const TOTAL_CELLS = WORD_GRID_SIZE * WORD_GRID_SIZE;
 const CENTER_CELLS = new Set<number>([5, 6, 9, 10]);
 const VOWEL_CODES = new Set<number>([

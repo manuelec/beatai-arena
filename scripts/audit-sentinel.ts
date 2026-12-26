@@ -35,11 +35,10 @@ export const STALE_PLAYER_COPY_RE =
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const SKIP_COPY_FILENAMES = new Set([
-  "sentinel.ts",
-  "sentinel-linguistics.ts",
-  "audit-sentinel.ts",
-  "audit-hygiene.ts",
+const SKIP_COPY_REL_PATHS: ReadonlySet<string> = new Set([
+  "src/engines/daily-deduction/sentinel.ts",
+  "src/engines/daily-deduction/sentinel-linguistics.ts",
+  "scripts/audit-sentinel.ts",
 ]);
 
 const COPY_SCAN_DIRS = [
@@ -69,7 +68,11 @@ export function isValidIsoCalendarDate(raw: string): boolean {
   );
 }
 
-function walkCopyFiles(dir: string, out: string[] = []): string[] {
+function walkCopyFiles(
+  repoRoot: string,
+  dir: string,
+  out: string[] = [],
+): string[] {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -81,13 +84,15 @@ function walkCopyFiles(dir: string, out: string[] = []): string[] {
       ) {
         continue;
       }
-      walkCopyFiles(full, out);
+      walkCopyFiles(repoRoot, full, out);
     } else if (
       /\.(?:ts|md|txt|json|toml)$/.test(entry.name) &&
-      !entry.name.endsWith(".test.ts") &&
-      !SKIP_COPY_FILENAMES.has(entry.name)
+      !entry.name.endsWith(".test.ts")
     ) {
-      out.push(full);
+      const rel = path.relative(repoRoot, full).split(path.sep).join("/");
+      if (!SKIP_COPY_REL_PATHS.has(rel)) {
+        out.push(full);
+      }
     }
   }
   return out;
@@ -104,7 +109,7 @@ export function auditRepoCopyFiles(
   const targets: string[] = [];
 
   for (const dirName of COPY_SCAN_DIRS) {
-    walkCopyFiles(path.join(repoRoot, dirName), targets);
+    walkCopyFiles(repoRoot, path.join(repoRoot, dirName), targets);
   }
   for (const docName of COPY_SCAN_ROOT_DOCS) {
     const full = path.join(repoRoot, docName);

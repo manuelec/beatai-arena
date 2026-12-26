@@ -39,6 +39,9 @@ export function createFirewallPlay(
   level: PublicFirewallLevel,
   limitMs = DEMO_LIMIT_MS,
 ): FirewallPlayState {
+  if (!Number.isFinite(limitMs) || limitMs <= 0) {
+    throw new Error("limitMs must be positive.");
+  }
   return {
     level,
     placedTowers: [],

@@ -38,14 +38,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Les deux imprimantes terminent le lot en 4 heures.",
     trapChoices: [
-      "Elle a pris la moyenne des durées individuelles au lieu d'additionner les cadences horaires.",
-      "Elle s'est trompée en calculant la cadence horaire de l'imprimante Sud.",
-      "Elle a supposé que les deux imprimantes partagent la même buse d'extrusion.",
-      "Elle a divisé 2 + 6 par 2 de façon arithmétiquement fausse.",
+      "Elle s'est trompée en calculant la cadence horaire de l'imprimante Sud sur le lot.",
+      "Elle a supposé que les deux machines partagent la même buse pendant la production.",
+      "Elle a fait la moyenne des durées au lieu d'additionner les deux cadences horaires.",
+      "Elle a divisé la somme des deux durées par 2 de façon arithmétiquement incorrecte.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Elle a pris la moyenne des durées individuelles au lieu d'additionner les cadences horaires.",
+      "Elle a fait la moyenne des durées au lieu d'additionner les deux cadences horaires.",
     insight:
       "Les cadences s'additionnent : 30 + 10 = 40 pièces/heure, donc 60 / 40 = 1,5 heure (1 h 30), pas 4 heures.",
   },
@@ -83,14 +83,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "L'horloge met 20 secondes pour sonner 12 coups.",
     trapChoices: [
-      "Elle a doublé le nombre de coups au lieu de compter les intervalles entre coups consécutifs.",
-      "Elle a mal multiplié 10 secondes par 2 dans le calcul final.",
-      "Elle a supposé que le marteau de la cloche accélère après le sixième coup.",
-      "Elle a confondu la durée d'un coup avec la durée totale de la sonnerie.",
+      "Elle a doublé le nombre de coups au lieu de compter les intervalles qui les séparent.",
+      "Elle a multiplié 10 secondes par 2 de façon erronée dans le résultat de la sonnerie.",
+      "Elle a supposé que le marteau de la cloche accélère nettement après le sixième coup.",
+      "Elle a confondu la durée d'un seul coup de cloche avec la durée totale de la volée.",
     ],
     flawedStepIndex: 2,
     correctTrapChoice:
-      "Elle a doublé le nombre de coups au lieu de compter les intervalles entre coups consécutifs.",
+      "Elle a doublé le nombre de coups au lieu de compter les intervalles qui les séparent.",
     insight:
       "Six coups contiennent 5 intervalles de 2 s chacun (10 / 5 = 2 s). Douze coups contiennent 11 intervalles : 11 × 2 = 22 secondes.",
   },
@@ -128,14 +128,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Il faut 900 g de pâte.",
     trapChoices: [
-      "Elle a fait croître la surface proportionnellement au côté au lieu du carré du facteur d'échelle.",
-      "Elle a modifié l'épaisseur de la pâte entre les deux moules.",
-      "Elle s'est trompée sur le rapport entre 30 cm et 15 cm.",
-      "Elle a multiplié 450 g par 2 de manière erronée.",
+      "Elle a modifié l'épaisseur de la pâte en passant du petit moule carré au grand moule.",
+      "Elle s'est trompée en calculant le rapport linéaire entre 30 cm et 15 cm de largeur.",
+      "Elle a multiplié la masse initiale de 450 g par 2 de manière arithmétiquement fausse.",
+      "Elle a doublé la surface avec le côté au lieu d'appliquer le carré du facteur d'échelle.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Elle a fait croître la surface proportionnellement au côté au lieu du carré du facteur d'échelle.",
+      "Elle a doublé la surface avec le côté au lieu d'appliquer le carré du facteur d'échelle.",
     insight:
       "En doublant le côté d'un carré, l'aire est multipliée par 2² = 4 (de 225 cm² à 900 cm²), soit 450 × 4 = 1.800 g de pâte.",
   },
@@ -172,14 +172,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Un virement bloqué a 96% de chances d'être frauduleux.",
     trapChoices: [
-      "Elle a assimilé le complément du taux de faux positifs à la probabilité a posteriori, en ignorant la rareté des fraudes.",
-      "Elle a calculé 95% de 40 de manière inexacte pour les vrais positifs.",
+      "Elle a calculé 95% des 40 opérations frauduleuses de manière inexacte pour les alertes.",
+      "Elle a confondu 100% moins les faux positifs avec la vraie probabilité, sans taux de base.",
       "Elle a appliqué les 4% de faux positifs aux 40 fraudes au lieu des virements légitimes.",
-      "Elle a oublié que la somme des virements frauduleux et légitimes vaut 10.000.",
+      "Elle a oublié que la somme des virements frauduleux et légitimes atteint exactement 10.000.",
     ],
     flawedStepIndex: 4,
     correctTrapChoice:
-      "Elle a assimilé le complément du taux de faux positifs à la probabilité a posteriori, en ignorant la rareté des fraudes.",
+      "Elle a confondu 100% moins les faux positifs avec la vraie probabilité, sans taux de base.",
     insight:
       "Sur 38 + 398 = 436 alertes totales, seules 38 / 436 ≈ 8,7% sont de vraies fraudes (négligence du taux de base).",
   },
@@ -216,14 +216,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Le transfert dure désormais 40 secondes.",
     trapChoices: [
-      "Elle a divisé la durée totale par 3 au lieu de n'accélérer que la fraction de 90 secondes chiffrable.",
-      "Elle a confondu la durée de négociation fixe avec celle du chiffrement.",
-      "Elle a soustrait 3 secondes au lieu d'appliquer un facteur de division.",
-      "Elle a mal soustrait 40 de 120 dans l'estimation du gain.",
+      "Elle a confondu la durée fixe de négociation réseau avec la durée du chiffrement matériel.",
+      "Elle a soustrait 3 secondes au lieu d'appliquer un facteur multiplicatif de division.",
+      "Elle a commis une erreur en soustrayant 40 secondes de 120 secondes pour le gain net.",
+      "Elle a divisé les 120 secondes par 3 au lieu d'accélérer seulement les 90 s chiffrables.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Elle a divisé la durée totale par 3 au lieu de n'accélérer que la fraction de 90 secondes chiffrable.",
+      "Elle a divisé les 120 secondes par 3 au lieu d'accélérer seulement les 90 s chiffrables.",
     insight:
       "Selon la loi d'Amdahl, la part fixe de 30 s ne change pas : 30 + (90 / 3) = 60 secondes, pas 40.",
   },
@@ -260,14 +260,14 @@ export const PRACTICE_REASONING_FR: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "La cargaison pèse 198 kg après séchage.",
     trapChoices: [
-      "Elle a pris la baisse d'un point de pourcentage pour 1% du poids initial au lieu de recalculer le total depuis les 2 kg secs.",
-      "Elle a mal calculé la masse initiale de matière sèche dans les 200 kg.",
-      "Elle a supposé que la moitié de la matière sèche disparaît au séchage.",
-      "Elle a commis une erreur en soustrayant 2 kg de 200 kg.",
+      "Elle a pris 1 point d'eau pour 1% du poids initial sans recalculer le total sur les 2 kg secs.",
+      "Elle a mal évalué la masse initiale de matière sèche présente dans les 200 kg d'algues.",
+      "Elle a supposé que la moitié de la matière sèche s'évapore avec l'eau lors du séchage.",
+      "Elle a commis une erreur d'arithmétique en retirant 2 kg des 200 kg de la cargaison.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Elle a pris la baisse d'un point de pourcentage pour 1% du poids initial au lieu de recalculer le total depuis les 2 kg secs.",
+      "Elle a pris 1 point d'eau pour 1% du poids initial sans recalculer le total sur les 2 kg secs.",
     insight:
       "À 98% d'eau, les 2 kg de matière sèche représentent désormais 2% du poids total : 2 / 0,02 = 100 kg (la moitié de la masse initiale).",
   },

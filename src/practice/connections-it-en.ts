@@ -142,7 +142,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
       41022,
       [
         {
-          category: "Fasi dell'espresso",
+          category: "Elementi dell'espresso",
           words: ["TOSTATURA", "MACINATURA", "CREMA", "ESTRAZIONE"],
         },
         {
@@ -176,7 +176,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
         },
         {
           category: "Pani regionali italiani",
-          words: ["CIABATTA", "MICCA", "ROSETTA", "TARALLO"],
+          words: ["CIABATTA", "MICCA", "ROSETTA", "SCHIACCIATA"],
         },
         {
           category: "Impianti sportivi",
@@ -193,7 +193,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
       [
         {
           category: "Parole dopo «CAPO»",
-          words: ["LAVORO", "GARA", "VERSO", "TAVOLA"],
+          words: ["LAVORO", "LISTA", "VERSO", "TAVOLA"],
         },
         {
           category: "Unità di misura da cognomi",
@@ -251,7 +251,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
         },
         {
           category: "Strumenti meteorologici",
-          words: ["BAROMETRO", "IGROMETRO", "ALTIMETRO", "ANEMOMETRO"],
+          words: ["BAROMETRO", "IGROMETRO", "PLUVIOMETRO", "ANEMOMETRO"],
         },
         {
           category: "Parole con doppie vocali uguali",
@@ -377,7 +377,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
           words: ["COUPON", "YIELD", "ESCROW", "COLLATERAL"],
         },
         {
-          category: "Tailoring Supplies",
+          category: "Tailoring Terms",
           words: ["THIMBLE", "BOBBIN", "GUSSET", "SELVAGE"],
         },
         {
@@ -399,7 +399,7 @@ export const PRACTICE_CONNECTIONS_IT_EN: readonly PracticeConnectionsDefinition[
         },
         {
           category: "Optics Phenomena",
-          words: ["REFRACTION", "DIFFRACTION", "POLARIZATION", "FOCAL"],
+          words: ["REFRACTION", "DIFFRACTION", "POLARIZATION", "DISPERSION"],
         },
         {
           category: "Artisan Breads",

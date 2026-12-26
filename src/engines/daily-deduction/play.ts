@@ -49,11 +49,17 @@ export function createDailyPlayState(
   };
 }
 
+function isValidCellIndex(cellIndex: number, totalCells: number): boolean {
+  return (
+    Number.isInteger(cellIndex) && cellIndex >= 0 && cellIndex < totalCells
+  );
+}
+
 export function selectCell(
   state: DailyPlayState,
   cellIndex: number,
 ): DailyPlayState {
-  if (cellIndex < 0 || cellIndex >= state.totalCells) return state;
+  if (!isValidCellIndex(cellIndex, state.totalCells)) return state;
 
   if (state.revealed[cellIndex]) {
     const nextActive = state.activeClueCell === cellIndex ? null : cellIndex;
@@ -126,7 +132,12 @@ export function toggleClueDimmed(
   state: DailyPlayState,
   cellIndex: number,
 ): DailyPlayState {
-  if (!state.revealed[cellIndex]) return state;
+  if (
+    !isValidCellIndex(cellIndex, state.totalCells) ||
+    !state.revealed[cellIndex]
+  ) {
+    return state;
+  }
   const next = [...state.dimmedClues];
   next[cellIndex] = !next[cellIndex];
   return {
@@ -147,7 +158,13 @@ export function setCellNote(
   cellIndex: number,
   note: CellNote,
 ): DailyPlayState {
-  if (state.status !== "playing" || state.revealed[cellIndex]) return state;
+  if (
+    state.status !== "playing" ||
+    !isValidCellIndex(cellIndex, state.totalCells) ||
+    state.revealed[cellIndex]
+  ) {
+    return state;
+  }
   const next = [...state.notes];
   next[cellIndex] = next[cellIndex] === note ? "none" : note;
   return {
@@ -171,8 +188,7 @@ export function submitClassification(
 ): DailyPlayState {
   if (
     state.status !== "playing" ||
-    cellIndex < 0 ||
-    cellIndex >= state.totalCells
+    !isValidCellIndex(cellIndex, state.totalCells)
   ) {
     return state;
   }

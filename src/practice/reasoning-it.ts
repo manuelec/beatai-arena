@@ -38,14 +38,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Il serbatoio si riempie in 4,5 ore.",
     trapChoices: [
-      "Ha calcolato la media dei tempi individuali invece di sommare le portate orarie delle due pompe.",
-      "Ha diviso la capacità totale del serbatoio per un numero di ore errato nella portata di Beta.",
-      "Ha ignorato che la pompa Alfa potrebbe rallentare quando il livello dell'acqua supera la metà.",
-      "Ha convertito 4,5 ore in 4 ore e 30 minuti usando un fattore sessagesimale sbagliato.",
+      "Ha fatto la media dei tempi individuali invece di sommare le due portate orarie.",
+      "Ha diviso la capacità del serbatoio per un numero di ore errato nella portata di Beta.",
+      "Ha ignorato il calo di pressione della pompa Alfa quando l'acqua supera la metà vasca.",
+      "Ha convertito 4,5 ore in ore e minuti applicando un fattore sessagesimale sbagliato.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Ha calcolato la media dei tempi individuali invece di sommare le portate orarie delle due pompe.",
+      "Ha fatto la media dei tempi individuali invece di sommare le due portate orarie.",
     insight:
       "In parallelo si sommano le portate (4.000 + 2.000 = 6.000 L/h), quindi il serbatoio si riempie in 12.000 / 6.000 = 2 ore — meno della pompa più veloce da sola.",
   },
@@ -83,14 +83,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Servono 24 minuti di taglio.",
     trapChoices: [
-      "Ha contato il numero di pezzi finali invece del numero di tagli necessari per separarli.",
-      "Ha diviso la lunghezza della trave per 2 metri ottenendo un numero errato di segmenti.",
-      "Ha moltiplicato il tempo del singolo taglio per la lunghezza del segmento anziché per i tagli.",
-      "Ha trascurato il tempo di raffreddamento della torcia tra due tagli consecutivi.",
+      "Ha diviso la lunghezza iniziale della trave ottenendo un numero errato di segmenti uguali.",
+      "Ha moltiplicato il tempo del singolo taglio per la misura del segmento anziché per i tagli.",
+      "Ha contato il numero di pezzi finali invece dei tagli necessari per separare la trave.",
+      "Ha trascurato il tempo di raffreddamento della torcia al plasma fra due tagli consecutivi.",
     ],
     flawedStepIndex: 2,
     correctTrapChoice:
-      "Ha contato il numero di pezzi finali invece del numero di tagli necessari per separarli.",
+      "Ha contato il numero di pezzi finali invece dei tagli necessari per separare la trave.",
     insight:
       "Per dividere una barra in 6 pezzi servono solo 5 tagli (errore del paletto): 5 × 4 = 20 minuti, non 24.",
   },
@@ -128,14 +128,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Il nuovo pannello produce 1.600 W.",
     trapChoices: [
-      "Ha scalato la superficie linearmente col lato invece che con il quadrato del fattore di scala.",
       "Ha assunto che l'efficienza per metro quadrato resti costante al variare della taglia.",
-      "Ha scambiato il perimetro del quadrato originale con la lunghezza del nuovo lato.",
-      "Ha calcolato 800 × 2 in modo aritmeticamente errato nel risultato finale.",
+      "Ha scalato la superficie in modo lineare invece che col quadrato del fattore di scala.",
+      "Ha scambiato il perimetro del pannello quadrato originale con la misura del nuovo lato.",
+      "Ha moltiplicato la potenza iniziale per 2 in modo aritmeticamente errato nel risultato.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Ha scalato la superficie linearmente col lato invece che con il quadrato del fattore di scala.",
+      "Ha scalato la superficie in modo lineare invece che col quadrato del fattore di scala.",
     insight:
       "Passando da 2×2 = 4 m² a 4×4 = 16 m² l'area quadruplica (2² = 4), portando la potenza a 800 × 4 = 3.200 W.",
   },
@@ -172,14 +172,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "La probabilità di difetto reale dato l'allarme è del 95%.",
     trapChoices: [
-      "Ha confuso il complemento del tasso di falsi positivi con la probabilità a posteriori, trascurando la rarità del difetto.",
-      "Ha calcolato in modo errato il 5% di 9.900 sensori sani ottenendo troppi falsi positivi.",
-      "Ha sommato i 99 veri positivi ai 100 sensori difettosi invece di sottrarli dal campione.",
-      "Ha applicato una sensibilità del 99% ai sensori sani anziché a quelli difettosi.",
+      "Ha calcolato in modo errato il 5% sui 9.900 sensori sani sovrastimando i falsi positivi.",
+      "Ha sommato i 99 veri positivi ai 100 sensori difettosi anziché sottrarli dal campione.",
+      "Ha applicato la sensibilità del 99% ai sensori funzionanti invece che a quelli difettosi.",
+      "Ha scambiato 100% meno i falsi allarmi per la probabilità reale, ignorando la rarità.",
     ],
     flawedStepIndex: 4,
     correctTrapChoice:
-      "Ha confuso il complemento del tasso di falsi positivi con la probabilità a posteriori, trascurando la rarità del difetto.",
+      "Ha scambiato 100% meno i falsi allarmi per la probabilità reale, ignorando la rarità.",
     insight:
       "Gli allarmi totali sono 99 + 495 = 594; i veri difetti tra gli allarmi sono solo 99 / 594 ≈ 16,7%, non 95% (trascuratezza del tasso base).",
   },
@@ -216,14 +216,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "La nuova build impiega 25 secondi.",
     trapChoices: [
-      "Ha applicato il fattore 4× all'intera durata della build invece che alla sola quota ottimizzabile.",
-      "Ha invertito le percentuali tra la fase seriale e la fase parallelizzabile della build.",
+      "Ha invertito le quote percentuali tra la fase seriale fissa e quella parallelizzabile.",
+      "Ha applicato il fattore 4× all'intera build anziché alla sola quota ottimizzabile.",
       "Ha sottratto 4 secondi anziché dividere per 4 nella stima del risparmio complessivo.",
       "Ha omesso il tempo di avvio del compilatore prima dell'inizio dei 100 secondi misurati.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Ha applicato il fattore 4× all'intera durata della build invece che alla sola quota ottimizzabile.",
+      "Ha applicato il fattore 4× all'intera build anziché alla sola quota ottimizzabile.",
     insight:
       "Per la legge di Amdahl i 40 s seriali restano intatti: 40 + (60 / 4) = 55 secondi, non 25.",
   },
@@ -260,14 +260,14 @@ export const PRACTICE_REASONING_IT: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Dopo l'essiccazione il lotto pesa 99 kg.",
     trapChoices: [
-      "Ha trattato il calo di 1 punto percentuale come l'1% del peso iniziale invece di ricalcolare il totale dalla materia secca costante.",
-      "Ha stimato 99 kg di acqua iniziale invece di dividere il peso totale in parti uguali.",
-      "Ha assunto che parte della materia secca evapori insieme all'acqua nel forno.",
-      "Ha sottratto 1 kg da 100 kg in modo aritmeticamente incorretto nella conclusione.",
+      "Ha stimato 99 kg di acqua iniziale invece di ripartire il lotto in due quote identiche.",
+      "Ha supposto che una quota della materia secca evapori insieme all'acqua durante la cottura.",
+      "Ha equiparato un punto percentuale all'1% del peso iniziale, ignorando il nuovo totale.",
+      "Ha sottratto 1 kg dai 100 kg originari in modo aritmeticamente errato nella conclusione.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Ha trattato il calo di 1 punto percentuale come l'1% del peso iniziale invece di ricalcolare il totale dalla materia secca costante.",
+      "Ha equiparato un punto percentuale all'1% del peso iniziale, ignorando il nuovo totale.",
     insight:
       "Con il 98% di acqua, il 2% del nuovo peso è costituito da 1 kg di materia secca: 1 / 0,02 = 50 kg (metà del peso iniziale).",
   },

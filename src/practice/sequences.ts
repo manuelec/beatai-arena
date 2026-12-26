@@ -356,7 +356,7 @@ export function getPracticeSequenceDefinition(
       },
 ): PracticeSequenceDefinition | null {
   if ("puzzleId" in params) {
-    return SEQUENCE_BY_ID.get(params.puzzleId) ?? null;
+    return SEQUENCE_BY_ID.get(params.puzzleId.trim()) ?? null;
   }
   const id = buildPracticePuzzleId(
     "sequence",
@@ -416,7 +416,13 @@ export function verifyPracticeSequence(input: {
   if (input.puzzleId) {
     const parsed = parsePracticePuzzleId(input.puzzleId);
     if (parsed && parsed.game === "sequence") {
-      def = SEQUENCE_BY_ID.get(input.puzzleId) ?? null;
+      const canonicalId = buildPracticePuzzleId(
+        parsed.game,
+        parsed.locale,
+        parsed.level,
+        parsed.variant,
+      );
+      def = SEQUENCE_BY_ID.get(canonicalId) ?? null;
     }
   }
   if (!def) {

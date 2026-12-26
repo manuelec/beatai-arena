@@ -5,10 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { bridge, engines, practice } from "../src/index.ts";
-import { PRACTICE_CONNECTIONS } from "../src/practice/connections.ts";
-import { PRACTICE_REASONING } from "../src/practice/reasoning.ts";
-import { PRACTICE_SEQUENCES } from "../src/practice/sequences.ts";
+import { engines, practice } from "../src/index.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PARITY_VECTORS_PATH = path.join(__dirname, "parity-vectors.json");
@@ -187,7 +184,7 @@ test("daily-deduction: matches all 16 canonical cross-repo parity vectors bit-fo
   }
 });
 
-test("daily-deduction: enforces 5 Inviolable Laws, Weekend multi-card hints, and share card", () => {
+test("daily-deduction: enforces 5 Inviolable Laws, Weekend multi-card hints, share card & cellIndex guards", () => {
   const satPuzzle = engines.dailyDeduction.generateDailyPuzzle(
     "2026-12-26",
     "weekend-4x4",
@@ -196,11 +193,44 @@ test("daily-deduction: enforces 5 Inviolable Laws, Weekend multi-card hints, and
   assert.equal(state.livesRemaining, 3);
   assert.equal(state.status, "playing");
 
+  // Regression D1: NaN, float, negative, and OOB cellIndex values MUST be pure no-ops
+  const badIndices = [
+    Number.NaN,
+    1.5,
+    -1,
+    satPuzzle.cols * satPuzzle.rows,
+    999,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ];
+  for (const bad of badIndices) {
+    assert.equal(engines.dailyDeduction.selectCell(state, bad), state);
+    assert.equal(engines.dailyDeduction.toggleClueDimmed(state, bad), state);
+    const noted = engines.dailyDeduction.setCellNote(state, bad, "maybe-agent");
+    assert.equal(noted, state);
+    assert.equal(noted.notes.length, state.totalCells);
+    assert.equal(
+      Object.keys(noted.notes).length,
+      state.totalCells,
+      `Non-index property polluted notes for cellIndex=${String(bad)}`,
+    );
+    const classified = engines.dailyDeduction.submitClassification(
+      state,
+      satPuzzle,
+      bad,
+      "agent",
+    );
+    assert.equal(classified, state);
+    assert.equal(classified.livesRemaining, 3);
+    assert.equal(classified.mistakes, 0);
+  }
+
   // Law #1: unforced guess consumes a real life and leaks ZERO identity
   const snapshot = engines.dailyDeduction.toPublicBoardSnapshot(
     satPuzzle,
     state.revealed,
   );
+  practice.assertZeroLeakPublicPayload(snapshot, "PublicBoardSnapshot");
   const analysis = engines.dailyDeduction.analyzePublicBoard(snapshot);
   const unforcedCell = Array.from(
     { length: satPuzzle.cols * satPuzzle.rows },
@@ -318,7 +348,7 @@ test("circuit-path: generates unique Hamiltonian levels, strips solution path, a
 // 4. Engine 3: Sudoku 9x9
 // ---------------------------------------------------------------------------
 
-test("sudoku: generates unique graded puzzles, strips solution via toPublicSudokuSpec, and completes play", () => {
+test("sudoku: generates unique graded puzzles, strips solution, validates limitMs, and completes play", () => {
   const puzzle = engines.sudoku.generateSudoku({
     level: "base",
     seed: 20261226,
@@ -332,6 +362,14 @@ test("sudoku: generates unique graded puzzles, strips solution via toPublicSudok
   const publicSpec = engines.sudoku.toPublicSudokuSpec(puzzle);
   assert.equal("solution" in publicSpec, false);
   practice.assertZeroLeakPublicPayload(publicSpec, "toPublicSudokuSpec");
+
+  // Regression D4: createPlay rejects invalid limitMs
+  for (const badLimit of [0, -1_000, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () => engines.sudoku.createPlay(puzzle.givens, badLimit),
+      /limitMs must be positive/,
+    );
+  }
 
   let play = engines.sudoku.createPlay(puzzle.givens);
   for (let r = 0; r < 9; r += 1) {
@@ -355,33 +393,56 @@ test("sudoku: generates unique graded puzzles, strips solution via toPublicSudok
 // 5. Engine 4: Word Grid (4 locales)
 // ---------------------------------------------------------------------------
 
-test("word-grid: generates valid weekly grids across IT/EN/FR/ES and validates words", () => {
+test("word-grid: generates valid weekly grids across IT/EN/FR/ES, projects via toPublicWordGridSpec, and validates words", () => {
   for (const locale of engines.SUPPORTED_LOCALES) {
     const generated = engines.wordGrid.generateWeeklyWordGrid(
       locale,
       "base",
       20261226,
     );
+    // Raw generated grid contains words/citedWords/insight (detected by zero-leak)
+    assert.equal(practice.hasLeakedSecretFields(generated), true);
+
+    // Regression D3: strict-whitelist toPublicWordGridSpec strips all spoilers & deep-copies grid
+    const publicSpec = engines.wordGrid.toPublicWordGridSpec(generated);
+    assert.deepEqual(Object.keys(publicSpec).sort(), [
+      "grid",
+      "level",
+      "locale",
+      "minWordLength",
+      "seed",
+      "targetCount",
+    ]);
+    assert.equal("words" in publicSpec, false);
+    assert.equal("citedWords" in publicSpec, false);
+    assert.equal("insight" in publicSpec, false);
+    practice.assertZeroLeakPublicPayload(
+      publicSpec,
+      `toPublicWordGridSpec(${locale})`,
+    );
+    assert.notEqual(publicSpec.grid, generated.grid);
+    assert.notEqual(publicSpec.grid[0], generated.grid[0]);
+
     const dict = engines.wordGrid.getWordGridDictionary(locale);
     const foundWords = engines.wordGrid.findAllBoardWords(
-      generated.grid,
+      publicSpec.grid,
       dict,
-      generated.minWordLength,
+      publicSpec.minWordLength,
     );
     assert.ok(
-      foundWords.length >= generated.targetCount,
-      `Expected >= ${generated.targetCount} words for ${locale}, got ${foundWords.length}`,
+      foundWords.length >= publicSpec.targetCount,
+      `Expected >= ${publicSpec.targetCount} words for ${locale}, got ${foundWords.length}`,
     );
 
     const firstWord = foundWords[0];
-    const pathCells = engines.wordGrid.findWordPath(generated.grid, firstWord);
+    const pathCells = engines.wordGrid.findWordPath(publicSpec.grid, firstWord);
     assert.ok(pathCells && pathCells.length === firstWord.length);
 
     let play = engines.wordGrid.createWordGridPlay(
-      generated.grid,
-      generated.targetCount,
+      publicSpec.grid,
+      publicSpec.targetCount,
       engines.DEMO_LIMIT_MS,
-      generated.minWordLength,
+      publicSpec.minWordLength,
     );
     play = engines.wordGrid.submitWord(play, firstWord, 1_500, dict);
     assert.equal(play.foundWords.includes(firstWord), true);
@@ -394,11 +455,19 @@ test("word-grid: generates valid weekly grids across IT/EN/FR/ES and validates w
 // 6. Engine 5: Firewall Defense
 // ---------------------------------------------------------------------------
 
-test("firewall-defense: hides referencePlacement, simulates reference victory, and generates balanced levels", () => {
+test("firewall-defense: hides referencePlacement, validates limitMs, simulates reference victory, and generates balanced levels", () => {
   const def = engines.firewallDefense.getFirewallLevelDefinition("base");
   const pub = engines.firewallDefense.toPublicFirewallLevel(def);
   assert.equal("referencePlacement" in pub, false);
   practice.assertZeroLeakPublicPayload(pub, "toPublicFirewallLevel(base)");
+
+  // Regression D4: createFirewallPlay rejects invalid limitMs
+  for (const badLimit of [0, -1_000, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () => engines.firewallDefense.createFirewallPlay(pub, badLimit),
+      /limitMs must be positive/,
+    );
+  }
 
   const sim = engines.firewallDefense.simulateDefense(
     pub,
@@ -433,10 +502,10 @@ test("firewall-defense: hides referencePlacement, simulates reference victory, a
 });
 
 // ---------------------------------------------------------------------------
-// 7. Engine 6: Trial (*Processo*) — 3 Cases × 4 Locales + Strict 7-Field Anti-Spoiler
+// 7. Engine 6: Trial (*Processo*) — 3 Cases × 4 Locales + Strict Anti-Spoiler & Codec
 // ---------------------------------------------------------------------------
 
-test("trial: all 3 cases × 4 locales pass duel codec and strict 7-field anti-spoiler projection", () => {
+test("trial: all 3 cases × 4 locales pass strict 7-field anti-spoiler and hardened duel codec", () => {
   const FORBIDDEN_TRIAL_KEYS = [
     "answer",
     "isLie",
@@ -518,645 +587,24 @@ test("trial: all 3 cases × 4 locales pass duel codec and strict 7-field anti-sp
       assert.equal(decoded.alias, "Ada");
     }
   }
-});
 
-// ---------------------------------------------------------------------------
-// 8. MIT Offline Practice Packs — 96 Puzzles, Feasibility, 0% Overlap, Zero-Leak
-// ---------------------------------------------------------------------------
-
-test("practice packs: 96 distinct puzzles pass feasibility, spread, zero-leak, and 0% BeatAI overlap", () => {
-  assert.equal(PRACTICE_SEQUENCES.length, 36);
-  assert.equal(PRACTICE_CONNECTIONS.length, 36);
-  assert.equal(PRACTICE_REASONING.length, 24);
-  assert.equal(practice.listPublicPracticeRounds().length, 96);
-
-  // Check unique IDs
-  const allIds = new Set(
-    practice.listPublicPracticeRounds().map((r) => r.puzzleId),
-  );
-  assert.equal(allIds.size, 96);
-
-  // BeatAI excluded sequence signatures (normalized item lists)
-  const EXCLUDED_SEQ_SIGNATURES = new Set([
-    "3,6,5,10,9,18,?",
-    "1,3,8,19,42,?",
-    "10,13,18,26,38,55,?",
-    "3,6,11,18,27,?",
-    "2,5,12,27,58,?",
-    "7,10,15,23,35,55,?",
-    "1,2,3,5,?",
-    "4,9,19,39,?",
-  ]);
-
-  for (const seq of PRACTICE_SEQUENCES) {
-    const check = practice.validatePracticeSequence(seq);
+  // Regression D2: strict decimal grammar rejects empty, whitespace, hex, sci, and signed tokens
+  const malformedPayloads = [
+    "v2.041.FRR2F.1..Ada",
+    "v2.041.FRR2F.1. .Ada",
+    "v2.041.FRR2F.0x1.30.Ada",
+    "v2.041.FRR2F. 1 .30.Ada",
+    "v2.041.FRR2F.1.0x10.Ada",
+    "v2.041.FRR2F.1.1e2.Ada",
+    "v2.041.FRR2F.1.-0.Ada",
+    "v2.041.FRR2F.1.+10.Ada",
+    "v2.041.FRR2F.1.3601.Ada",
+  ];
+  for (const bad of malformedPayloads) {
     assert.equal(
-      check.ok,
-      true,
-      `${seq.puzzleId}: ${check.ok ? "" : check.reason}`,
-    );
-    assert.equal(
-      EXCLUDED_SEQ_SIGNATURES.has(seq.items.join(",")),
-      false,
-      `Sequence overlaps BeatAI static puzzle: ${seq.puzzleId}`,
-    );
-    const pub = practice.toPublicPracticeSequence(seq);
-    practice.assertZeroLeakPublicPayload(pub, seq.puzzleId);
-    assert.equal("answer" in pub, false);
-    assert.equal("insight" in pub, false);
-  }
-
-  // BeatAI excluded Connections word quartets (52 groups, sorted uppercase)
-  const EXCLUDED_CONNECTIONS_QUARTETS = new Set(
-    [
-      ["MELA", "PERA", "FICO", "LIMONE"],
-      ["ROSSO", "VERDE", "ROSA", "VIOLA"],
-      ["MARGHERITA", "TULIPANO", "GIGLIO", "ORCHIDEA"],
-      ["CANE", "GATTO", "CAVALLO", "CONIGLIO"],
-      ["COLLO", "TASTO", "CORDA", "CASSA"],
-      ["PONTE", "PRORA", "POPPA", "CHIGLIA"],
-      ["PENNE", "FARFALLE", "FUSILLI", "CONCHIGLIE"],
-      ["ALA", "BECCO", "CODA", "PIUMA"],
-      ["MANO", "PIEDE", "TESTA", "BRACCIO"],
-      ["VIOLINO", "TROMBA", "DIRETTORE", "ARCO"],
-      ["PENNE", "FUSILLI", "SPAGHETTI", "LASAGNE"],
-      ["RE", "REGINA", "ALFIERE", "TORRE"],
-      ["AMOR", "MORA", "ARMO", "ORMA"],
-      ["TRENO", "DUELLO", "DIGIUNO", "BOTTONE"],
-      ["LUNA", "NOTTE", "MANICA", "STAGIONE"],
-      ["PESCA", "BANCA", "COLPA", "FOGLIA"],
-      ["SUN", "MOON", "MARS", "VENUS"],
-      ["ORANGE", "YELLOW", "GREEN", "BLUE"],
-      ["COFFEE", "TEA", "MILK", "JUICE"],
-      ["VIOLIN", "PIANO", "GUITAR", "FLUTE"],
-      ["ROOK", "BISHOP", "KNIGHT", "PAWN"],
-      ["BRIDGE", "BOW", "SCROLL", "PEG"],
-      ["KEY", "DASH", "CLIP", "SPRING"],
-      ["MATE", "LIST", "POINT", "OUT"],
-      ["JACK", "BOX", "BELT", "SHEEP"],
-      ["COMB", "SAW", "ZIPPER", "GEAR"],
-      ["LEVEL", "CIVIC", "KAYAK", "RADAR"],
-      ["SEA", "TEA", "QUEUE", "WHY"],
-      ["SOLEIL", "LUNE", "MARS", "VÉNUS"],
-      ["ORANGE", "JAUNE", "VERT", "BLEU"],
-      ["CAFÉ", "THÉ", "LAIT", "JUS"],
-      ["VIOLON", "PIANO", "GUITARE", "FLÛTE"],
-      ["ROI", "DAME", "FOU", "TOUR"],
-      ["ARCHET", "CHEF", "CUIVRE", "PUPITRE"],
-      ["FOUDRE", "GRÂCE", "MAÎTRE", "TÊTE"],
-      ["PIQUE", "CŒUR", "CARREAU", "TRÈFLE"],
-      ["BLANCHE", "BLEUE", "POSTALE", "VITALE"],
-      ["KAYAK", "RADAR", "ROTOR", "ÉTÉ"],
-      ["GRUE", "PUCE", "SOURIS", "TAUPE"],
-      ["DOMINO", "RÉSEAU", "MIROIR", "FAÇADE"],
-      ["SOL", "LUNA", "MARTE", "VENUS"],
-      ["NARANJA", "AMARILLO", "VERDE", "AZUL"],
-      ["CAFÉ", "TÉ", "LECHE", "ZUMO"],
-      ["VIOLÍN", "PIANO", "GUITARRA", "FLAUTA"],
-      ["REY", "DAMA", "ALFIL", "TORRE"],
-      ["ARCO", "BATUTA", "VIOLÍN", "TROMPA"],
-      ["ESTADO", "SUERTE", "CALOR", "VISTA"],
-      ["OROS", "COPAS", "ESPADAS", "BASTOS"],
-      ["RATÓN", "NUBE", "VENTANA", "GALLETA"],
-      ["RADAR", "SALAS", "SOMOS", "RECONOCER"],
-      ["PEINE", "SIERRA", "CREMALLERA", "ENGRANAJE"],
-      ["DOMINÓ", "REMATE", "MIRADA", "FACHADA"],
-    ].map((q) => [...q].sort().join("|")),
-  );
-
-  for (const board of PRACTICE_CONNECTIONS) {
-    const check = practice.validateConnectionsDefinition(board);
-    assert.equal(
-      check.ok,
-      true,
-      `${board.puzzleId}: ${check.ok ? "" : check.reason}`,
-    );
-    const pub = practice.toPublicPracticeConnections(board);
-    assert.equal(pub.words.length, 16);
-    assert.equal(
-      practice.checkConnectionsSpread(pub.words, board.groups),
-      true,
-      `Spread violation on ${board.puzzleId}`,
-    );
-    assert.equal(pub.maxMistakes, board.level === "advanced" ? 3 : 4);
-    for (const g of board.groups) {
-      const sig = [...g.words]
-        .map((w) => w.trim().toUpperCase())
-        .sort()
-        .join("|");
-      assert.equal(
-        EXCLUDED_CONNECTIONS_QUARTETS.has(sig),
-        false,
-        `Connections quartet overlaps BeatAI: ${board.puzzleId} (${g.category})`,
-      );
-    }
-    practice.assertZeroLeakPublicPayload(pub, board.puzzleId);
-    assert.equal("groups" in pub, false);
-    assert.equal("insight" in pub, false);
-  }
-
-  // Reasoning feasibility, zero step-number leaks, and 0% BeatAI archetype overlap
-  const EXCLUDED_REASONING_RE =
-    /convoglio notturno|tunnel|galleria|giacca|flash discount|remise éclair|descuento relámpago|velocità media del corriere|courier's average speed|vitesse moyenne du coursier|velocidad media del mensajero/i;
-
-  for (const dossier of PRACTICE_REASONING) {
-    const check = practice.validateReasoningDefinition(dossier);
-    assert.equal(
-      check.ok,
-      true,
-      `${dossier.puzzleId}: ${check.ok ? "" : check.reason}`,
-    );
-    assert.equal(
-      EXCLUDED_REASONING_RE.test(`${dossier.title} ${dossier.scenario}`),
-      false,
-      `Reasoning overlaps BeatAI archetype: ${dossier.puzzleId}`,
-    );
-    const pub = practice.toPublicPracticeReasoning(dossier);
-    practice.assertZeroLeakPublicPayload(pub, dossier.puzzleId);
-    assert.equal("flawedStepIndex" in pub, false);
-    assert.equal("correctTrapChoice" in pub, false);
-    assert.equal("insight" in pub, false);
-  }
-});
-
-test("practice verification: exact Sequence, Connections, Reasoning & zero-leak semantics", () => {
-  // Sequence: NFKC, fullwidth digits, Unicode minus, whitespace, non-finite, overlength
-  const seq = PRACTICE_SEQUENCES[0]; // it:base:1 -> 72
-  const seqOk = practice.verifyPracticeAnswer({
-    game: "sequence",
-    puzzleId: seq.puzzleId,
-    level: seq.level,
-    locale: seq.locale,
-    answer: "  ７２  ",
-  });
-  assert.deepEqual(seqOk, {
-    ok: true,
-    game: "sequence",
-    correct: true,
-    source: "practice",
-  });
-
-  const seqNonFinite = practice.verifyPracticeAnswer({
-    game: "sequence",
-    puzzleId: seq.puzzleId,
-    level: seq.level,
-    locale: seq.locale,
-    answer: "1e309",
-  });
-  assert.deepEqual(seqNonFinite, {
-    ok: true,
-    game: "sequence",
-    correct: false,
-    source: "practice",
-  });
-
-  assert.equal(practice.normalizeUnicodeNumericForm("−１７"), "-17");
-  assert.equal(practice.normalizeUnicodeNumericForm("١٧"), "17");
-
-  const seqTooLong = practice.verifyPracticeAnswer({
-    game: "sequence",
-    puzzleId: seq.puzzleId,
-    level: seq.level,
-    locale: seq.locale,
-    answer: "1".repeat(257),
-  });
-  assert.equal(seqTooLong.ok, false);
-
-  // Connections: 4/4 match (1-indexed tier), 3/4 almost (null label/tier), duplicate words
-  const board = PRACTICE_CONNECTIONS[0];
-  const g2 = board.groups[1];
-  const exact = practice.verifyPracticeAnswer({
-    game: "connections",
-    puzzleId: board.puzzleId,
-    level: board.level,
-    locale: board.locale,
-    words: g2.words.map((w) => ` ${w.toLowerCase()} `),
-  });
-  assert.deepEqual(exact, {
-    ok: true,
-    game: "connections",
-    matched: true,
-    almost: false,
-    groupLabel: g2.category,
-    groupTier: 2,
-    source: "practice",
-  });
-
-  const almost = practice.verifyPracticeAnswer({
-    game: "connections",
-    puzzleId: board.puzzleId,
-    level: board.level,
-    locale: board.locale,
-    words: [g2.words[0], g2.words[1], g2.words[2], board.groups[0].words[0]],
-  });
-  assert.deepEqual(almost, {
-    ok: true,
-    game: "connections",
-    matched: false,
-    almost: true,
-    groupLabel: null,
-    groupTier: null,
-    source: "practice",
-  });
-
-  const dupWords = practice.verifyPracticeAnswer({
-    game: "connections",
-    puzzleId: board.puzzleId,
-    level: board.level,
-    locale: board.locale,
-    words: [g2.words[0], g2.words[0], g2.words[1], g2.words[2]],
-  });
-  assert.deepEqual(dupWords, {
-    ok: true,
-    game: "connections",
-    matched: false,
-    almost: false,
-    groupLabel: null,
-    groupTier: null,
-    source: "practice",
-  });
-
-  // Reasoning: base rejected, right step wrong choice, wrong step, exact match
-  assert.equal(
-    practice.isPracticePuzzleId("practice:ai-reasoning-error:en:base:1"),
-    false,
-  );
-  const baseRejected = practice.verifyPracticeAnswer({
-    game: "ai-reasoning-error",
-    level: "base",
-    locale: "en",
-    stepIndex: 2,
-    choice: "anything",
-  });
-  assert.deepEqual(baseRejected, {
-    ok: false,
-    error: "Invalid reasoning level",
-  });
-
-  const dossier = PRACTICE_REASONING[0];
-  const wrongChoice = dossier.trapChoices.find(
-    (c) => c !== dossier.correctTrapChoice,
-  )!;
-  const rightStepWrongChoice = practice.verifyPracticeAnswer({
-    game: "ai-reasoning-error",
-    puzzleId: dossier.puzzleId,
-    level: dossier.level,
-    locale: dossier.locale,
-    stepIndex: dossier.flawedStepIndex,
-    choice: wrongChoice,
-  });
-  assert.deepEqual(rightStepWrongChoice, {
-    ok: true,
-    game: "ai-reasoning-error",
-    correct: false,
-    stepIsFlawed: true,
-    source: "practice",
-  });
-
-  const wrongStep = practice.verifyPracticeAnswer({
-    game: "ai-reasoning-error",
-    puzzleId: dossier.puzzleId,
-    level: dossier.level,
-    locale: dossier.locale,
-    stepIndex: 1,
-    choice: dossier.correctTrapChoice,
-  });
-  assert.deepEqual(wrongStep, {
-    ok: true,
-    game: "ai-reasoning-error",
-    correct: false,
-    stepIsFlawed: false,
-    source: "practice",
-  });
-
-  const exactReasoning = practice.verifyPracticeAnswer({
-    game: "ai-reasoning-error",
-    puzzleId: dossier.puzzleId,
-    level: dossier.level,
-    locale: dossier.locale,
-    stepIndex: dossier.flawedStepIndex,
-    choice: dossier.correctTrapChoice,
-  });
-  assert.deepEqual(exactReasoning, {
-    ok: true,
-    game: "ai-reasoning-error",
-    correct: true,
-    stepIsFlawed: true,
-    source: "practice",
-  });
-
-  // Post-round explanation lookup
-  const exp = practice.getPracticeExplanation(dossier.puzzleId);
-  assert.ok(exp && exp.insight.length > 0);
-  assert.equal(practice.getPracticeExplanation("not-a-practice-id"), null);
-
-  // Zero-leak detector negative assertions
-  assert.equal(
-    practice.hasLeakedSecretFields({ ok: true, nested: { solution: 42 } }),
-    true,
-  );
-  assert.equal(
-    practice.hasLeakedSecretFields({
-      game: "connections",
-      words: [],
-      groups: [],
-    }),
-    true,
-  );
-  assert.equal(
-    practice.hasLeakedSecretFields({ kind: "swipe", sourceTitle: "Leak" }),
-    true,
-  );
-  assert.throws(() =>
-    practice.assertZeroLeakPublicPayload({ identities: ["mole"] }),
-  );
-});
-
-// ---------------------------------------------------------------------------
-// 9. HTTP Bridge (`src/bridge/client.ts`) — Mocked `fetchImpl`, Zero Real Network
-// ---------------------------------------------------------------------------
-
-test("bridge: fetchArenaCatalog handles live 200 (array & keyed), offline, errors, timeout & leak fallback", async () => {
-  const fixedNow = new Date("2026-12-26T12:00:00Z");
-
-  // Offline synthesis across all 4 locales passes zero-leak guard
-  for (const locale of engines.SUPPORTED_LOCALES) {
-    const offline = await bridge.fetchArenaCatalog({
-      locale,
-      offline: true,
-      now: fixedNow,
-    });
-    assert.equal(offline.source, "offline");
-    assert.equal(offline.fallbackReason, "offline-mode");
-    assert.equal(offline.catalog.locale, locale);
-    assert.equal(offline.catalog.weekly.length, 7);
-    assert.equal(offline.catalog.trial.cases.length, 3);
-    practice.assertZeroLeakPublicPayload(
-      offline.catalog,
-      `offlineCatalog(${locale})`,
+      engines.trial.decodeDuelPayload(bad, "it"),
+      null,
+      `Expected null for malformed duel payload: ${bad}`,
     );
   }
-
-  // Live 200 with array weekly
-  const synth = bridge.synthesizeOfflineCatalog("en", fixedNow);
-  const livePayload = {
-    ...synth,
-    scoreboard: {
-      ...synth.scoreboard,
-      mode: "live",
-      totals: {
-        humanPoints: 120,
-        aiPoints: 95,
-        humanWins: 25,
-        aiWins: 18,
-        attempts: 43,
-      },
-    },
-  };
-  const liveRes = await bridge.fetchArenaCatalog({
-    locale: "en",
-    now: fixedNow,
-    fetchImpl: async () =>
-      new Response(JSON.stringify(livePayload), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-  });
-  assert.equal(liveRes.source, "live");
-  assert.equal(liveRes.catalog.scoreboard.totals.humanPoints, 120);
-
-  // Live 200 with keyed-object weekly tolerance
-  const keyedWeekly = Object.fromEntries(
-    synth.weekly.map((item) => [item.game, item]),
-  );
-  const keyedRes = await bridge.fetchArenaCatalog({
-    locale: "en",
-    now: fixedNow,
-    fetchImpl: async () =>
-      new Response(JSON.stringify({ ...livePayload, weekly: keyedWeekly }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-  });
-  assert.equal(keyedRes.source, "live");
-  assert.equal(keyedRes.catalog.weekly.length, 7);
-
-  // Leak detected in live 200 -> silent offline fallback
-  const leakedRes = await bridge.fetchArenaCatalog({
-    locale: "en",
-    now: fixedNow,
-    fetchImpl: async () =>
-      new Response(
-        JSON.stringify({
-          ...livePayload,
-          weekly: [{ ...synth.weekly[0], solution: "LEAKED" }],
-        }),
-        { status: 200 },
-      ),
-  });
-  assert.equal(leakedRes.source, "offline");
-  assert.equal(leakedRes.fallbackReason, "leak-detected");
-
-  // HTTP 500 -> silent offline fallback
-  const httpErr = await bridge.fetchArenaCatalog({
-    locale: "it",
-    now: fixedNow,
-    fetchImpl: async () => new Response("error", { status: 500 }),
-  });
-  assert.equal(httpErr.source, "offline");
-  assert.equal(httpErr.fallbackReason, "http-error");
-
-  // Malformed JSON -> silent offline fallback
-  const badJson = await bridge.fetchArenaCatalog({
-    locale: "it",
-    now: fixedNow,
-    fetchImpl: async () => new Response("{broken", { status: 200 }),
-  });
-  assert.equal(badJson.source, "offline");
-  assert.equal(badJson.fallbackReason, "invalid-json");
-
-  // Timeout abort -> silent offline fallback
-  const timedOut = await bridge.fetchArenaCatalog({
-    locale: "it",
-    now: fixedNow,
-    timeoutMs: 15,
-    fetchImpl: async (_url, init) =>
-      new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => {
-          const err = new Error("aborted");
-          err.name = "AbortError";
-          reject(err);
-        });
-      }),
-  });
-  assert.equal(timedOut.source, "offline");
-  assert.equal(timedOut.fallbackReason, "timeout");
-
-  // Invalid base URL -> silent offline fallback
-  const badUrl = await bridge.fetchArenaCatalog({
-    locale: "it",
-    baseUrl: "ftp://invalid.example",
-    now: fixedNow,
-  });
-  assert.equal(badUrl.source, "offline");
-  assert.equal(badUrl.fallbackReason, "invalid-base-url");
-});
-
-test("bridge: verifyArenaAnswer short-circuits practice, parses wrapped & flat live responses, propagates 400, and guards leaks", async () => {
-  let networkCalls = 0;
-  const countingFetch: typeof fetch = async () => {
-    networkCalls += 1;
-    throw new Error("Should not hit network for practice IDs");
-  };
-
-  // Practice ID short-circuits without calling fetchImpl
-  const seq = PRACTICE_SEQUENCES[0];
-  const localPractice = await bridge.verifyArenaAnswer(
-    {
-      game: "sequence",
-      puzzleId: seq.puzzleId,
-      level: seq.level,
-      locale: seq.locale,
-      answer: seq.answer,
-    },
-    { fetchImpl: countingFetch },
-  );
-  assert.equal(networkCalls, 0);
-  assert.deepEqual(localPractice, {
-    ok: true,
-    game: "sequence",
-    correct: true,
-    source: "practice",
-  });
-
-  // Live 200 wrapped envelope (`{ ok: true, game, result }`)
-  const wrapped = await bridge.verifyArenaAnswer(
-    {
-      game: "connections",
-      puzzleId: "00000000-0000-4000-8000-000000000001",
-      level: "intermediate",
-      locale: "en",
-      words: ["A", "B", "C", "D"],
-    },
-    {
-      fetchImpl: async () =>
-        new Response(
-          JSON.stringify({
-            ok: true,
-            game: "connections",
-            result: {
-              matched: true,
-              almost: false,
-              groupLabel: "Gems",
-              groupTier: 2,
-            },
-          }),
-          { status: 200 },
-        ),
-    },
-  );
-  assert.deepEqual(wrapped, {
-    ok: true,
-    game: "connections",
-    matched: true,
-    almost: false,
-    groupLabel: "Gems",
-    groupTier: 2,
-    source: "live",
-  });
-
-  // Live 200 flat envelope (`{ ok: true, game, correct, stepIsFlawed }`)
-  const flat = await bridge.verifyArenaAnswer(
-    {
-      game: "ai-reasoning-error",
-      puzzleId: "00000000-0000-4000-8000-000000000002",
-      level: "advanced",
-      locale: "en",
-      stepIndex: 3,
-      choice: "Some reason",
-    },
-    {
-      fetchImpl: async () =>
-        new Response(
-          JSON.stringify({
-            ok: true,
-            game: "ai-reasoning-error",
-            correct: false,
-            stepIsFlawed: true,
-            source: "rpc",
-          }),
-          { status: 200 },
-        ),
-    },
-  );
-  assert.deepEqual(flat, {
-    ok: true,
-    game: "ai-reasoning-error",
-    correct: false,
-    stepIsFlawed: true,
-    source: "live",
-  });
-
-  // HTTP 400 propagates validation error without masking
-  const http400 = await bridge.verifyArenaAnswer(
-    {
-      game: "sequence",
-      puzzleId: "00000000-0000-4000-8000-000000000003",
-      level: "intermediate",
-      locale: "it",
-      answer: "42",
-    },
-    {
-      fetchImpl: async () =>
-        new Response(JSON.stringify({ error: "Bad request payload" }), {
-          status: 400,
-        }),
-    },
-  );
-  assert.deepEqual(http400, { ok: false, error: "Bad request payload" });
-
-  // Leak in HTTP 200 falls back cleanly (and strictRemoteId returns explicit error)
-  const leakedFallback = await bridge.verifyArenaAnswer(
-    {
-      game: "sequence",
-      puzzleId: "00000000-0000-4000-8000-000000000004",
-      level: "base",
-      locale: "it",
-      answer: seq.answer,
-    },
-    {
-      fetchImpl: async () =>
-        new Response(
-          JSON.stringify({
-            ok: true,
-            game: "sequence",
-            correct: true,
-            solution: "72",
-          }),
-          { status: 200 },
-        ),
-    },
-  );
-  assert.equal(leakedFallback.ok, true);
-  if (leakedFallback.ok) {
-    assert.equal(leakedFallback.source, "practice");
-  }
-
-  const strictUnavailable = await bridge.verifyArenaAnswer(
-    {
-      game: "sequence",
-      puzzleId: "00000000-0000-4000-8000-000000000004",
-      level: "base",
-      locale: "it",
-      answer: "72",
-    },
-    {
-      strictRemoteId: true,
-      fetchImpl: async () => new Response("down", { status: 503 }),
-    },
-  );
-  assert.deepEqual(strictUnavailable, {
-    ok: false,
-    error: "Remote verification unavailable",
-  });
 });

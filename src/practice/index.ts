@@ -17,6 +17,7 @@ import {
   verifyPracticeSequence,
 } from "./sequences.ts";
 import {
+  buildPracticePuzzleId,
   parsePracticePuzzleId,
   type PracticeExplanation,
   type PracticeGame,
@@ -164,17 +165,21 @@ export function getPublicPracticeRound(
   if ("puzzleId" in query) {
     const parsed = parsePracticePuzzleId(query.puzzleId);
     if (!parsed) return null;
+    const canonicalId = buildPracticePuzzleId(
+      parsed.game,
+      parsed.locale,
+      parsed.level,
+      parsed.variant,
+    );
     if (parsed.game === "sequence") {
-      const def = getPracticeSequenceDefinition({ puzzleId: query.puzzleId });
+      const def = getPracticeSequenceDefinition({ puzzleId: canonicalId });
       return def ? toPublicPracticeSequence(def) : null;
     }
     if (parsed.game === "connections") {
-      const def = getPracticeConnectionsDefinition({
-        puzzleId: query.puzzleId,
-      });
+      const def = getPracticeConnectionsDefinition({ puzzleId: canonicalId });
       return def ? toPublicPracticeConnections(def) : null;
     }
-    const def = getPracticeReasoningDefinition({ puzzleId: query.puzzleId });
+    const def = getPracticeReasoningDefinition({ puzzleId: canonicalId });
     return def ? toPublicPracticeReasoning(def) : null;
   }
 
@@ -231,8 +236,14 @@ export function getPracticeExplanation(
 ): PracticeExplanation | null {
   const parsed = parsePracticePuzzleId(puzzleId);
   if (!parsed) return null;
+  const canonicalId = buildPracticePuzzleId(
+    parsed.game,
+    parsed.locale,
+    parsed.level,
+    parsed.variant,
+  );
   if (parsed.game === "sequence") {
-    const def = getPracticeSequenceDefinition({ puzzleId });
+    const def = getPracticeSequenceDefinition({ puzzleId: canonicalId });
     return def
       ? {
           puzzleId: def.puzzleId,
@@ -244,7 +255,7 @@ export function getPracticeExplanation(
       : null;
   }
   if (parsed.game === "connections") {
-    const def = getPracticeConnectionsDefinition({ puzzleId });
+    const def = getPracticeConnectionsDefinition({ puzzleId: canonicalId });
     return def
       ? {
           puzzleId: def.puzzleId,
@@ -255,7 +266,7 @@ export function getPracticeExplanation(
         }
       : null;
   }
-  const def = getPracticeReasoningDefinition({ puzzleId });
+  const def = getPracticeReasoningDefinition({ puzzleId: canonicalId });
   return def
     ? {
         puzzleId: def.puzzleId,

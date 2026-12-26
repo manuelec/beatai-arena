@@ -96,6 +96,9 @@ export function createPlay(
   givens: readonly (readonly number[])[],
   limitMs = DEMO_LIMIT_MS,
 ): PlayState {
+  if (!Number.isFinite(limitMs) || limitMs <= 0) {
+    throw new Error("limitMs must be positive.");
+  }
   const cells = copyGrid(givens);
   return {
     givens: cells.map((row) => row.slice()),

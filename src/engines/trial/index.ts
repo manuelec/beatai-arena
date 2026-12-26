@@ -382,16 +382,17 @@ export function decodeDuelPayload(
     choices.push(mapped);
   }
 
-  const parsedWager = Number(parts[3]);
-  if (parsedWager !== 1 && parsedWager !== 2 && parsedWager !== 3) {
+  const rawWager = parts[3] ?? "";
+  if (!/^[123]$/.test(rawWager)) {
     return null;
   }
-  const parsedElapsed = Number(parts[4]);
-  if (
-    !Number.isInteger(parsedElapsed) ||
-    parsedElapsed < 0 ||
-    parsedElapsed > 3600
-  ) {
+  const parsedWager = Number(rawWager) as TrialWager;
+  const rawElapsed = parts[4] ?? "";
+  if (!/^\d{1,4}$/.test(rawElapsed)) {
+    return null;
+  }
+  const parsedElapsed = Number(rawElapsed);
+  if (parsedElapsed > 3600) {
     return null;
   }
 

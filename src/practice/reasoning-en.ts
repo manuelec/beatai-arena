@@ -38,14 +38,14 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "The parallel render finishes in 8 hours.",
     trapChoices: [
-      "It averaged the two solo completion times instead of adding their per-hour processing rates.",
-      "It miscalculated Node B's hourly frame throughput from the 240-frame total.",
-      "It assumed Node A pauses while waiting for Node B to synchronize every frame.",
-      "It computed the arithmetic mean of 4 and 12 incorrectly.",
+      "It miscalculated Node B's hourly frame throughput from the 240-frame total workload.",
+      "It averaged the two solo durations instead of adding their hourly processing rates.",
+      "It assumed Node A pauses after every rendered frame to synchronize with Node B.",
+      "It computed the arithmetic midpoint between 4 hours and 12 hours incorrectly.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "It averaged the two solo completion times instead of adding their per-hour processing rates.",
+      "It averaged the two solo durations instead of adding their hourly processing rates.",
     insight:
       "Combined throughput is 60 + 20 = 80 frames/hour, so the render completes in 240 / 80 = 3 hours — faster than Node A alone.",
   },
@@ -62,7 +62,7 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     variant: 2,
     title: "Boulevard Streetlamp Count",
     scenario:
-      "A straight 200-meter waterfront promenade must have a streetlamp every 25 meters, including one lamp at the start (0 m) and one at the exact end (200 m). How many streetlamps are needed?",
+      "A straight 200-meter waterfront promenade needs a streetlamp every 25 meters, including one at the start (0 m) and one at the exact end (200 m), at $1,200 per lamp. How many streetlamps and what budget are needed?",
     steps: [
       {
         index: 1,
@@ -74,25 +74,25 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
       },
       {
         index: 3,
-        text: "At $1,200 per unit, installing those 8 lamps costs $9,600.",
+        text: "At $1,200 per lamp, installing those 8 streetlamps costs 8 × $1,200 = $9,600.",
       },
       {
         index: 4,
-        text: "The city therefore needs to procure exactly 8 streetlamps.",
+        text: "The city therefore needs to procure 8 streetlamps for a total budget of $9,600.",
       },
     ],
-    aiConclusion: "Exactly 8 streetlamps are needed.",
+    aiConclusion: "Exactly 8 streetlamps are needed, costing $9,600.",
     trapChoices: [
-      "It equated the number of 25-meter intervals with the number of endpoint-inclusive posts.",
-      "It divided 200 by 25 incorrectly when computing the number of segments.",
-      "It multiplied 8 lamps by $1,200 incorrectly in the budget line.",
-      "It assumed streetlamps must be placed on both sides of the promenade.",
+      "It divided the 200-meter length by 25 meters incorrectly when finding the spacing count.",
+      "It multiplied 8 streetlamps by the $1,200 unit price incorrectly in the budget line.",
+      "It assumed streetlamps must be installed symmetrically along both sides of the walkway.",
+      "It equated the count of 25-meter intervals with the count of endpoint-inclusive posts.",
     ],
     flawedStepIndex: 2,
     correctTrapChoice:
-      "It equated the number of 25-meter intervals with the number of endpoint-inclusive posts.",
+      "It equated the count of 25-meter intervals with the count of endpoint-inclusive posts.",
     insight:
-      "Eight 25 m intervals require 8 + 1 = 9 posts when both endpoints (0 m and 200 m) carry a lamp (classic fencepost error).",
+      "Eight 25 m intervals require 8 + 1 = 9 posts when both endpoints (0 m and 200 m) carry a lamp, costing $10,800 (classic fencepost error).",
   },
   {
     puzzleId: buildPracticePuzzleId(
@@ -128,14 +128,14 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "The expanded patio requires 270 tiles.",
     trapChoices: [
-      "It scaled area linearly with side length instead of multiplying by the square of the scale factor.",
-      "It miscalculated the ratio between 9 meters and 3 meters.",
-      "It forgot to add extra perimeter border tiles beyond the 9 m × 9 m footprint.",
-      "It computed 90 × 3 incorrectly when estimating the order size.",
+      "It miscalculated the linear scale ratio between the 9-meter side and the 3-meter side.",
+      "It forgot to add extra perimeter border tiles outside the 9 m × 9 m patio footprint.",
+      "It scaled patio area linearly with side length instead of squaring the scale factor.",
+      "It multiplied the original 90 tiles by 3 incorrectly when estimating the new order.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "It scaled area linearly with side length instead of multiplying by the square of the scale factor.",
+      "It scaled patio area linearly with side length instead of squaring the scale factor.",
     insight:
       "Tripling both dimensions increases area by 3² = 9× (from 9 m² to 81 m²), requiring 90 × 9 = 810 tiles.",
   },
@@ -172,14 +172,14 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "A flagged blade has a 98% chance of being cracked.",
     trapChoices: [
-      "It treated one minus the false-alarm rate as the posterior probability, ignoring the tiny 0.5% base rate.",
-      "It miscalculated 96% of 50 cracked blades when counting true alarms.",
+      "It used one minus the false-alarm rate as posterior odds, ignoring the 0.5% base rate.",
+      "It miscalculated 96% of the 50 cracked turbine blades when counting true alarms.",
       "It applied the 2% false-alarm rate to all 10,000 blades instead of the 9,950 intact ones.",
-      "It inverted the scanner sensitivity and specificity percentages at the start.",
+      "It inverted the scanner's detection sensitivity and false-alarm rates from the start.",
     ],
     flawedStepIndex: 4,
     correctTrapChoice:
-      "It treated one minus the false-alarm rate as the posterior probability, ignoring the tiny 0.5% base rate.",
+      "It used one minus the false-alarm rate as posterior odds, ignoring the 0.5% base rate.",
     insight:
       "Out of 48 + 199 = 247 total alarms, only 48 / 247 ≈ 19.4% are genuinely cracked — far below 98%.",
   },
@@ -216,14 +216,14 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "End-to-end latency drops to 16 seconds.",
     trapChoices: [
-      "It divided the entire request time by 5 instead of speeding up only the 50-second scan stage.",
-      "It swapped the 50-second scan portion and the 30-second serialization portion.",
-      "It subtracted 5 seconds instead of dividing when estimating the speedup.",
-      "It ignored caching benefits on repeated analytics queries.",
+      "It swapped the 50-second SQL scan portion with the 30-second serialization stage.",
+      "It subtracted 5 seconds instead of dividing when estimating the query speedup gain.",
+      "It divided all 80 seconds by 5 instead of speeding up only the 50-second scan stage.",
+      "It omitted memory caching effects across repeated runs of the same analytics query.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "It divided the entire request time by 5 instead of speeding up only the 50-second scan stage.",
+      "It divided all 80 seconds by 5 instead of speeding up only the 50-second scan stage.",
     insight:
       "By Amdahl's Law, the 30 s serial stage stays unchanged: 30 + (50 / 5) = 40 seconds, not 16.",
   },
@@ -260,14 +260,14 @@ export const PRACTICE_REASONING_EN: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "There are 60 distinct people involved.",
     trapChoices: [
-      "It summed the two internal rosters without subtracting the 10 engineers counted on both teams.",
-      "It added the 6 external auditors twice in the final headcount.",
-      "It miscalculated 30 + 24 when combining the internal team sizes.",
-      "It assumed the 10 dual-certified engineers are excluded from both rosters.",
+      "It counted the 6 external auditors twice when adding them to the internal headcount.",
+      "It miscalculated the sum of 30 security and 24 infrastructure engineers on the list.",
+      "It assumed the 10 dual-certified engineers are excluded from both internal rosters.",
+      "It added both rosters without subtracting the 10 engineers certified on both teams.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "It summed the two internal rosters without subtracting the 10 engineers counted on both teams.",
+      "It added both rosters without subtracting the 10 engineers certified on both teams.",
     insight:
       "By inclusion-exclusion, internal headcount is 30 + 24 − 10 = 44; adding 6 auditors gives 50 distinct people, not 60.",
   },

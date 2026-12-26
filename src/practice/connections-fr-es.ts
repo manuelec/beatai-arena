@@ -171,7 +171,7 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
           words: ["FAILLE", "STRATE", "BASALTE", "CALDEIRA"],
         },
         {
-          category: "Phénomènes d'optique",
+          category: "Concepts d'optique",
           words: ["RÉFRACTION", "DIFFRACTION", "PRISME", "FOYER"],
         },
         {
@@ -204,11 +204,11 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
           words: ["PARTOUT", "TEMPS", "DROIT", "MONTAGNE"],
         },
         {
-          category: "Mots cachant un métal",
-          words: ["ORANGE", "FERME", "ZINCAGE", "PLOMBIER"],
+          category: "Mots cachant une couleur",
+          words: ["VERTIGE", "MANOIR", "PROSE", "EMBRUN"],
         },
       ],
-      "Deux familles de composés (SOUS- et PASSE-), unités SI éponymes et métaux dissimulés (OR, FER, ZINC, PLOMB).",
+      "Deux familles de composés (SOUS- et PASSE-), unités SI éponymes et couleurs dissimulées (VERT, NOIR, ROSE, BRUN).",
     ),
     makeBoard(
       "fr",
@@ -230,7 +230,7 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
         },
         {
           category: "Mots après «HORS-»",
-          words: ["JEU", "SÉRIE", "PISTE", "CHAMPS"],
+          words: ["JEU", "SÉRIE", "PISTE", "CHAMP"],
         },
       ],
       "Quatre anagrammes exactes de RAME, composés avec PORTE- et HORS-, et instruments de précision.",
@@ -254,7 +254,7 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
           words: ["JOUR", "SENS", "PIED", "TEMPS"],
         },
         {
-          category: "Objets dotés d'une «TÊTE»",
+          category: "Choses dotées d'une «TÊTE»",
           words: ["CLOU", "ÉPINGLE", "AIL", "PONT"],
         },
       ],
@@ -449,7 +449,7 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
         },
         {
           category: "Palabras tras «CONTRA-»",
-          words: ["LUZ", "TIEMPO", "SEÑA", "PESO"],
+          words: ["LUZ", "TIEMPO", "ORDEN", "PESO"],
         },
         {
           category: "Instrumentos de medición",
@@ -481,7 +481,7 @@ export const PRACTICE_CONNECTIONS_FR_ES: readonly PracticeConnectionsDefinition[
           words: ["SACO", "CASO", "CAOS", "COSA"],
         },
         {
-          category: "Objetos con «AGUJA»",
+          category: "Cosas con «AGUJA»",
           words: ["RELOJ", "BRÚJULA", "JERINGA", "PINO"],
         },
       ],

@@ -344,7 +344,9 @@ export {
   findAllBoardWords,
   generateWeeklyWordGrid,
   getWordGridDictionary,
+  toPublicWordGridSpec,
   type GeneratedWeeklyWordGrid,
+  type PublicWordGridSpec,
 } from "./generator.ts";
 
 export function playAttempt(state: WordGridState): WordGridAttempt | null {

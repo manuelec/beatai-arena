@@ -37,7 +37,7 @@ export function getPracticeReasoningDefinition(
       },
 ): PracticeReasoningDefinition | null {
   if ("puzzleId" in params) {
-    return REASONING_BY_ID.get(params.puzzleId) ?? null;
+    return REASONING_BY_ID.get(params.puzzleId.trim()) ?? null;
   }
   if (params.level === "base") return null;
   const id = buildPracticePuzzleId(
@@ -117,7 +117,13 @@ export function verifyPracticeReasoning(input: {
   if (input.puzzleId) {
     const parsed = parsePracticePuzzleId(input.puzzleId);
     if (parsed && parsed.game === "ai-reasoning-error") {
-      def = REASONING_BY_ID.get(input.puzzleId) ?? null;
+      const canonicalId = buildPracticePuzzleId(
+        parsed.game,
+        parsed.locale,
+        parsed.level,
+        parsed.variant,
+      );
+      def = REASONING_BY_ID.get(canonicalId) ?? null;
     }
   }
   if (!def) {

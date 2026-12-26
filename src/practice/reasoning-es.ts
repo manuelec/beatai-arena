@@ -38,14 +38,14 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "El depósito se llena en 4,5 minutos.",
     trapChoices: [
-      "Promedió los tiempos individuales en lugar de sumar los caudales por minuto de ambos compresores.",
       "Calculó mal el caudal por minuto del compresor Dos a partir de los 1.800 litros.",
-      "Supuso que el depósito pierde presión mientras ambos compresores trabajan.",
-      "Dividió mal 6 + 3 entre 2 al obtener el resultado final.",
+      "Supuso que el depósito pierde presión interna mientras ambos compresores operan.",
+      "Dividió mal la suma de 6 y 3 entre 2 al calcular la duración media del llenado.",
+      "Promedió los tiempos individuales en vez de sumar los caudales de ambos equipos.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Promedió los tiempos individuales en lugar de sumar los caudales por minuto de ambos compresores.",
+      "Promedió los tiempos individuales en vez de sumar los caudales de ambos equipos.",
     insight:
       "En paralelo se suman los caudales: 300 + 600 = 900 L/min, de modo que el tanque se llena en 1.800 / 900 = 2 minutos.",
   },
@@ -62,7 +62,7 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     variant: 2,
     title: "Postes en el vallado del huerto",
     scenario:
-      "Un tramo recto de 150 metros necesita postes de madera cada 15 metros, colocando uno al inicio (0 m) y otro exactamente al final (150 m). ¿Cuántos postes hacen falta?",
+      "Un tramo recto de 150 metros necesita postes de madera a 18 € por poste cada 15 metros, colocando uno al inicio (0 m) y otro exactamente al final (150 m). ¿Cuántos postes y qué presupuesto hacen falta?",
     steps: [
       {
         index: 1,
@@ -78,21 +78,21 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
       },
       {
         index: 4,
-        text: "En consecuencia, basta con comprar 10 postes de madera.",
+        text: "En consecuencia, basta con comprar 10 postes de madera por 180 €.",
       },
     ],
-    aiConclusion: "Hacen falta exactamente 10 postes.",
+    aiConclusion: "Hacen falta 10 postes por un coste total de 180 €.",
     trapChoices: [
-      "Confundió el número de intervalos de 15 metros con el número de postes incluyendo ambos extremos.",
-      "Dividió 150 entre 15 de forma incorrecta al calcular los tramos.",
-      "Multiplicó mal 10 postes por 18 € en el presupuesto total.",
-      "Supuso que la valla forma un perímetro cerrado en lugar de un tramo recto.",
+      "Dividió 150 metros entre 15 metros de forma incorrecta al calcular los intervalos.",
+      "Confundió el número de tramos de 15 metros con el de postes incluyendo los extremos.",
+      "Multiplicó mal los 10 postes por el precio unitario de 18 € en el presupuesto total.",
+      "Supuso que la valla cierra un perímetro circular en lugar de un tramo recto abierto.",
     ],
     flawedStepIndex: 2,
     correctTrapChoice:
-      "Confundió el número de intervalos de 15 metros con el número de postes incluyendo ambos extremos.",
+      "Confundió el número de tramos de 15 metros con el de postes incluyendo los extremos.",
     insight:
-      "Diez tramos rectos con poste en ambos extremos requieren 10 + 1 = 11 postes (error de conteo de valla).",
+      "Diez tramos rectos con poste en ambos extremos requieren 10 + 1 = 11 postes, es decir 198 € (error de conteo de valla).",
   },
   {
     puzzleId: buildPracticePuzzleId(
@@ -128,14 +128,14 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "El mural grande necesita 8 litros de pintura.",
     trapChoices: [
-      "Escaló el área de forma lineal con el lado en vez de multiplicar por el cuadrado del factor de escala.",
-      "Asumió que el segundo mural requiere dos capas de pintura en lugar de una.",
-      "Calculó mal la proporción entre un lado de 10 metros y uno de 5 metros.",
-      "Multiplicó mal 4 litros por 2 al estimar el consumo.",
+      "Escaló el área linealmente con el lado en vez de elevar al cuadrado la escala.",
+      "Asumió que el segundo mural requiere aplicar dos capas de pintura en vez de una.",
+      "Calculó mal la proporción lineal entre el lado de 10 metros y el lado de 5 metros.",
+      "Multiplicó mal los 4 litros originales por 2 al estimar el consumo del mural.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Escaló el área de forma lineal con el lado en vez de multiplicar por el cuadrado del factor de escala.",
+      "Escaló el área linealmente con el lado en vez de elevar al cuadrado la escala.",
     insight:
       "Al pasar de 5×5 = 25 m² a 10×10 = 100 m², la superficie se cuadruplica (2² = 4), por lo que se necesitan 4 × 4 = 16 litros.",
   },
@@ -172,14 +172,14 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Una celda con alarma tiene un 96% de probabilidad de fallo.",
     trapChoices: [
-      "Tomó el complemento de la tasa de falsas alarmas como probabilidad posterior, ignorando la baja prevalencia del 1%.",
-      "Calculó de forma incorrecta el 4% de las 9.900 celdas sanas.",
+      "Calculó de forma incorrecta el 4% sobre las 9.900 celdas sanas del lote inspeccionado.",
       "Aplicó la tasa de detección del 98% a las celdas sanas en lugar de a las defectuosas.",
-      "Restó mal 4% de 100% al calcular el complemento.",
+      "Usó 100% menos falsas alarmas como probabilidad real, ignorando el 1% de prevalencia.",
+      "Restó mal el 4% del 100% al calcular el complemento de la tasa de falsas alarmas.",
     ],
     flawedStepIndex: 4,
     correctTrapChoice:
-      "Tomó el complemento de la tasa de falsas alarmas como probabilidad posterior, ignorando la baja prevalencia del 1%.",
+      "Usó 100% menos falsas alarmas como probabilidad real, ignorando el 1% de prevalencia.",
     insight:
       "De 98 + 396 = 494 alarmas totales, solo 98 / 494 ≈ 19,8% corresponden a celdas realmente defectuosas.",
   },
@@ -216,14 +216,14 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "El proceso completo tarda 25 minutos.",
     trapChoices: [
-      "Dividió el tiempo total entre 4 en lugar de acelerar únicamente los 80 minutos paralelizables.",
-      "Intercambió la duración de la indexación con la del cierre secuencial.",
-      "Restó 4 minutos en vez de dividir al calcular la reducción.",
-      "Ignoró el tiempo de arranque antes de empezar los 100 minutos medidos.",
+      "Dividió los 100 minutos entre 4 en vez de acelerar solo los 80 minutos paralelos.",
+      "Intercambió la duración de la indexación con la del cierre secuencial del proceso.",
+      "Restó 4 minutos en lugar de dividir al estimar la reducción del tiempo nocturno.",
+      "Ignoró el tiempo previo de arranque antes de medir los 100 minutos del proceso.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Dividió el tiempo total entre 4 en lugar de acelerar únicamente los 80 minutos paralelizables.",
+      "Dividió los 100 minutos entre 4 en vez de acelerar solo los 80 minutos paralelos.",
     insight:
       "Por la ley de Amdahl, los 20 minutos secuenciales no cambian: 20 + (80 / 4) = 40 minutos, no 25.",
   },
@@ -260,14 +260,14 @@ export const PRACTICE_REASONING_ES: readonly PracticeReasoningDefinition[] = [
     ],
     aiConclusion: "Participan 55 personas distintas.",
     trapChoices: [
-      "Sumó ambos comités internos sin restar a las 9 personas que figuran en los dos listados.",
-      "Contó dos veces a los 5 asesores jurídicos externos en el recuento.",
-      "Sumó mal 28 + 22 al combinar los comités internos.",
-      "Supuso que los 9 miembros compartidos no pertenecen a ninguno de los comités.",
+      "Contó dos veces a los 5 asesores jurídicos externos al calcular el censo total.",
+      "Sumó ambos comités sin restar a las 9 personas que figuran en los dos listados.",
+      "Sumó de forma incorrecta 28 y 22 al combinar los tamaños de ambos comités.",
+      "Supuso que los 9 miembros compartidos quedan fuera de ambos comités internos.",
     ],
     flawedStepIndex: 3,
     correctTrapChoice:
-      "Sumó ambos comités internos sin restar a las 9 personas que figuran en los dos listados.",
+      "Sumó ambos comités sin restar a las 9 personas que figuran en los dos listados.",
     insight:
       "Por inclusión-exclusión hay 28 + 22 − 9 = 41 especialistas internos; más 5 asesores externos son 46 personas distintas, no 55.",
   },

@@ -11,7 +11,7 @@ import type {
 // ---------------------------------------------------------------------------
 
 /**
- * Unicode decimal digit zero code points (17 standard numeral scripts).
+ * Unicode decimal digit zero code points (18 standard numeral scripts).
  * Mapping these to ASCII `'0'..'9'` prevents Unicode-numeral answer leaks and
  * allows players to submit localized numeric characters cleanly.
  */
@@ -33,13 +33,14 @@ const UNICODE_DIGIT_ZERO_BASES: readonly number[] = [
   0x0ed0, // Lao
   0x0f20, // Tibetan
   0x1040, // Myanmar
+  0x17e0, // Khmer
 ];
 
 const NON_FINITE_TOKEN_RE = /^[+-]?(?:infinity|∞)$/i;
 
 /**
  * Applies NFKC normalization, replaces Unicode minus (`U+2212`) with ASCII `-`,
- * and converts 17 Unicode decimal digit blocks into ASCII `'0'..'9'`.
+ * and converts 18 Unicode decimal digit blocks into ASCII `'0'..'9'`.
  */
 export function normalizeUnicodeNumericForm(raw: string): string {
   const nfkc = raw.normalize("NFKC").replace(/\u2212/g, "-");
@@ -99,19 +100,28 @@ export function canonicalSequenceToken(raw: string): string {
 
 /**
  * Detects constant sequences (`length >= 3`) or period-2 alternating sequences
- * (`length >= 4`) on canonicalized tokens.
+ * (`length >= 4`) on canonicalized tokens while preserving original indices
+ * across internal `"?"` gaps.
  */
-export function isPeriodicAtMostTwo(tokens: readonly string[]): boolean {
-  if (tokens.length >= 3) {
-    const distinct = new Set(tokens);
+export function isPeriodicAtMostTwo(
+  tokens:
+    | readonly string[]
+    | readonly { readonly idx: number; readonly token: string }[],
+): boolean {
+  const indexed: { readonly idx: number; readonly token: string }[] =
+    tokens.map((entry, fallbackIdx) =>
+      typeof entry === "string" ? { idx: fallbackIdx, token: entry } : entry,
+    );
+  if (indexed.length >= 3) {
+    const distinct = new Set(indexed.map((entry) => entry.token));
     if (distinct.size === 1) return true;
   }
-  if (tokens.length >= 4) {
+  if (indexed.length >= 4) {
     const evens = new Set<string>();
     const odds = new Set<string>();
-    for (let i = 0; i < tokens.length; i += 1) {
-      if (i % 2 === 0) evens.add(tokens[i]);
-      else odds.add(tokens[i]);
+    for (const entry of indexed) {
+      if (entry.idx % 2 === 0) evens.add(entry.token);
+      else odds.add(entry.token);
     }
     if (evens.size === 1 && odds.size === 1) return true;
   }
@@ -269,11 +279,20 @@ export function validatePracticeSequence(
   }
 
   const answerToken = canonicalSequenceToken(def.answer);
-  const visibleTokens = def.items
-    .filter((item) => item.trim() !== "?")
-    .map((item) => canonicalSequenceToken(item));
+  const indexedVisibleTokens: {
+    readonly idx: number;
+    readonly token: string;
+  }[] = [];
+  for (let i = 0; i < def.items.length; i += 1) {
+    if (def.items[i].trim() !== "?") {
+      indexedVisibleTokens.push({
+        idx: i,
+        token: canonicalSequenceToken(def.items[i]),
+      });
+    }
+  }
 
-  if (visibleTokens.includes(answerToken)) {
+  if (indexedVisibleTokens.some((entry) => entry.token === answerToken)) {
     return {
       ok: false,
       code: "sequence-answer-leaked",
@@ -281,11 +300,12 @@ export function validatePracticeSequence(
     };
   }
 
-  const completedTokens = def.items.map((item) =>
-    item.trim() === "?" ? answerToken : canonicalSequenceToken(item),
-  );
+  const completedTokens = def.items.map((item, idx) => ({
+    idx,
+    token: item.trim() === "?" ? answerToken : canonicalSequenceToken(item),
+  }));
   if (
-    isPeriodicAtMostTwo(visibleTokens) ||
+    isPeriodicAtMostTwo(indexedVisibleTokens) ||
     isPeriodicAtMostTwo(completedTokens)
   ) {
     return {
@@ -571,7 +591,7 @@ export function evaluateConnectionsCandidate(
 // ---------------------------------------------------------------------------
 
 export const STEP_NUMBER_LEAK_RE =
-  /\b(?:step|passaggio|étape|etape|paso)\s*[1-5]\b/i;
+  /(?:^|[^\p{L}\p{N}_])(?:step|passaggio|passo|étape|etape|paso)\s*[1-5](?:$|[^\p{L}\p{N}_])/iu;
 
 export function validateReasoningDefinition(
   def: PracticeReasoningDefinition,

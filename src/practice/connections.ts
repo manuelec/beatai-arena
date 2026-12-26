@@ -49,7 +49,7 @@ export function getPracticeConnectionsDefinition(
       },
 ): PracticeConnectionsDefinition | null {
   if ("puzzleId" in params) {
-    return CONNECTIONS_BY_ID.get(params.puzzleId) ?? null;
+    return CONNECTIONS_BY_ID.get(params.puzzleId.trim()) ?? null;
   }
   const id = buildPracticePuzzleId(
     "connections",
@@ -113,7 +113,13 @@ export function verifyPracticeConnections(input: {
   if (input.puzzleId) {
     const parsed = parsePracticePuzzleId(input.puzzleId);
     if (parsed && parsed.game === "connections") {
-      def = CONNECTIONS_BY_ID.get(input.puzzleId) ?? null;
+      const canonicalId = buildPracticePuzzleId(
+        parsed.game,
+        parsed.locale,
+        parsed.level,
+        parsed.variant,
+      );
+      def = CONNECTIONS_BY_ID.get(canonicalId) ?? null;
     }
   }
   if (!def) {

@@ -105,16 +105,22 @@ const FORBIDDEN_DOM_GLOBALS: ReadonlySet<string> = new Set([
   "CanvasRenderingContext2D",
 ]);
 
-const FORBIDDEN_ENGINE_NODE_MODULES: ReadonlySet<string> = new Set([
-  "node:fs",
-  "node:fs/promises",
-  "node:http",
-  "node:https",
-  "node:net",
-  "node:child_process",
-  "node:dgram",
-  "node:tls",
+const FORBIDDEN_ENGINE_IO_MODULES: ReadonlySet<string> = new Set([
+  "fs",
+  "fs/promises",
+  "http",
+  "https",
+  "http2",
+  "net",
+  "child_process",
+  "dgram",
+  "tls",
+  "dns",
+  "dns/promises",
 ]);
+
+const BINARY_FILE_EXT_RE =
+  /\.(?:png|jpe?g|gif|webp|avif|ico|pdf|zip|tgz|gz|woff2?|ttf|eot|mp4|webm|mcpb|wasm)$/i;
 
 const FORBIDDEN_HASH_KEYS: ReadonlySet<string> = new Set([
   "answerHash",
@@ -284,16 +290,17 @@ export function auditRepositoryHygiene(
     const isTest = isTestModuleRel(rel);
     const inSrc = rel.startsWith("src/");
     const inEngines = rel.startsWith("src/engines/");
-    const inPureSrc =
-      inEngines ||
-      rel.startsWith("src/practice/") ||
-      rel.startsWith("src/bridge/");
     const inBridge = rel.startsWith("src/bridge/");
 
     for (const spec of specs) {
+      const bareNodeSpec = spec.startsWith("node:")
+        ? spec.slice("node:".length)
+        : spec;
+      const isForbiddenEngineIo = FORBIDDEN_ENGINE_IO_MODULES.has(bareNodeSpec);
+
       if (spec.startsWith("node:")) {
         usesNodeBuiltins = true;
-        if (inEngines && !isTest && FORBIDDEN_ENGINE_NODE_MODULES.has(spec)) {
+        if (inEngines && !isTest && isForbiddenEngineIo) {
           violations.push({
             code: "FORBIDDEN_ENGINE_IO",
             target: rel,
@@ -307,6 +314,17 @@ export function auditRepositoryHygiene(
         const resolved = resolveLocalImport(filePath, spec, knownFiles);
         if (resolved) neighbors.push(resolved);
       } else {
+        if (isForbiddenEngineIo) {
+          usesNodeBuiltins = true;
+          if (inEngines && !isTest) {
+            violations.push({
+              code: "FORBIDDEN_ENGINE_IO",
+              target: rel,
+              message: `${rel} imports forbidden I/O module "${spec}" inside pure src/engines/.`,
+            });
+          }
+          continue;
+        }
         const pkgName = extractPackageName(spec);
         if (pkgName) usedPackages.add(pkgName);
         if (inSrc && !isTest && isForbiddenPackageSpecifier(spec)) {
@@ -346,14 +364,24 @@ export function auditRepositoryHygiene(
       for (let i = 0; i < tokens.length; i += 1) {
         const tok = tokens[i];
         const prev = tokens[i - 1];
+        const prev2 = tokens[i - 2];
         const next = tokens[i + 1];
         const isPropertyAccess = prev?.kind === "punct" && prev.value === ".";
+        const isGlobalThisProp =
+          isPropertyAccess &&
+          prev2?.kind === "ident" &&
+          prev2.value === "globalThis";
+        const isGlobalThisBracket =
+          prev?.kind === "punct" &&
+          prev.value === "[" &&
+          prev2?.kind === "ident" &&
+          prev2.value === "globalThis";
+        const isEffectiveGlobalRef = !isPropertyAccess || isGlobalThisProp;
         const isObjectKey = next?.kind === "punct" && next.value === ":";
 
         if (tok.kind === "ident") {
           if (
-            inPureSrc &&
-            !isPropertyAccess &&
+            isEffectiveGlobalRef &&
             !isObjectKey &&
             FORBIDDEN_DOM_GLOBALS.has(tok.value) &&
             !flaggedDom.has(tok.value)
@@ -368,7 +396,7 @@ export function auditRepositoryHygiene(
 
           if (
             inEngines &&
-            !isPropertyAccess &&
+            isEffectiveGlobalRef &&
             !isObjectKey &&
             tok.value === "fetch" &&
             !flaggedFetch
@@ -405,17 +433,59 @@ export function auditRepositoryHygiene(
               message: `${rel} references forbidden secret/solution property "${tok.value}" inside src/bridge/.`,
             });
           }
-        } else if (tok.kind === "string" && !isZeroLeakDetector) {
+        } else if (tok.kind === "string") {
           if (
-            FORBIDDEN_HASH_KEYS.has(tok.value) &&
-            !flaggedLeakKeys.has(tok.value)
+            isGlobalThisBracket &&
+            FORBIDDEN_DOM_GLOBALS.has(tok.value) &&
+            !flaggedDom.has(tok.value)
           ) {
-            flaggedLeakKeys.add(tok.value);
+            flaggedDom.add(tok.value);
             violations.push({
-              code: "FORBIDDEN_LEAK_KEY",
+              code: "FORBIDDEN_RUNTIME_IMPORT",
               target: rel,
-              message: `${rel} embeds forbidden brute-forceable hash key literal "${tok.value}".`,
+              message: `${rel} references forbidden browser DOM global "${tok.value}" via globalThis.`,
             });
+          }
+
+          if (
+            inEngines &&
+            isGlobalThisBracket &&
+            tok.value === "fetch" &&
+            !flaggedFetch
+          ) {
+            flaggedFetch = true;
+            violations.push({
+              code: "FORBIDDEN_ENGINE_IO",
+              target: rel,
+              message: `${rel} references forbidden network I/O global "fetch" inside pure src/engines/.`,
+            });
+          }
+
+          if (!isZeroLeakDetector) {
+            if (
+              FORBIDDEN_HASH_KEYS.has(tok.value) &&
+              !flaggedLeakKeys.has(tok.value)
+            ) {
+              flaggedLeakKeys.add(tok.value);
+              violations.push({
+                code: "FORBIDDEN_LEAK_KEY",
+                target: rel,
+                message: `${rel} embeds forbidden brute-forceable hash key literal "${tok.value}".`,
+              });
+            }
+
+            if (
+              inBridge &&
+              FORBIDDEN_PUBLIC_LEAK_KEYS.has(tok.value) &&
+              !flaggedLeakKeys.has(tok.value)
+            ) {
+              flaggedLeakKeys.add(tok.value);
+              violations.push({
+                code: "FORBIDDEN_LEAK_KEY",
+                target: rel,
+                message: `${rel} embeds forbidden secret/solution key literal "${tok.value}" inside src/bridge/.`,
+              });
+            }
           }
         }
       }
@@ -561,36 +631,34 @@ export function auditRepositoryHygiene(
       }
     }
 
-    // Secret literal scan (skip self & test suites)
+    // Secret literal scan across ALL non-binary text/code/docs/test/manifest files
     const isSecretScanTarget =
       base !== "package-lock.json" &&
       rel !== "scripts/audit-hygiene.ts" &&
-      !isTestModuleRel(rel) &&
-      (rel.startsWith("src/") ||
-        rel.startsWith("scripts/") ||
-        rel.startsWith("tests/") ||
-        rel.startsWith("assets/") ||
-        (!rel.includes("/") && /\.(?:json|md)$/.test(base)));
+      !BINARY_FILE_EXT_RE.test(base);
 
     if (isSecretScanTarget) {
-      const content = fs.readFileSync(full, "utf8");
-      for (const { label, re } of SECRET_LITERAL_PATTERNS) {
-        if (re.test(content)) {
-          violations.push({
-            code: "SECRET_LITERAL_LEAK",
-            target: rel,
-            message: `${rel} matches forbidden secret pattern (${label}).`,
-          });
-        }
-      }
-      if (rel.startsWith("assets/")) {
-        for (const hashKey of FORBIDDEN_HASH_KEYS) {
-          if (content.includes(hashKey)) {
+      const rawBuf = fs.readFileSync(full);
+      if (!rawBuf.includes(0)) {
+        const content = rawBuf.toString("utf8");
+        for (const { label, re } of SECRET_LITERAL_PATTERNS) {
+          if (re.test(content)) {
             violations.push({
-              code: "FORBIDDEN_LEAK_KEY",
+              code: "SECRET_LITERAL_LEAK",
               target: rel,
-              message: `${rel} embeds forbidden hash key "${hashKey}".`,
+              message: `${rel} matches forbidden secret pattern (${label}).`,
             });
+          }
+        }
+        if (rel.startsWith("assets/")) {
+          for (const hashKey of FORBIDDEN_HASH_KEYS) {
+            if (content.includes(hashKey)) {
+              violations.push({
+                code: "FORBIDDEN_LEAK_KEY",
+                target: rel,
+                message: `${rel} embeds forbidden hash key "${hashKey}".`,
+              });
+            }
           }
         }
       }
