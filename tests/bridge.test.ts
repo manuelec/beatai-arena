@@ -333,6 +333,68 @@ test("bridge: fetchArenaCatalog rejects nested leaks, query/hash baseUrls, HTTP 
         weekly: [{ ...synth.weekly[0], solutionHash: "deadbeef" }],
       },
     },
+    {
+      name: "E1: word-grid round with maxMistakes: 4 leaking words",
+      body: {
+        ...synth,
+        weekly: {
+          "word-grid": {
+            routeSlug: "intreccio",
+            rounds: [
+              {
+                puzzleId: "uuid-e1-1",
+                grid: [
+                  ["A", "B"],
+                  ["C", "D"],
+                ],
+                minWordLength: 4,
+                maxMistakes: 4,
+                words: ["LEAKED_WORD_GRID_SOLUTION"],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: circuit-path round spoofing game: sudoku leaking path",
+      body: {
+        ...synth,
+        weekly: {
+          "circuit-path": {
+            routeSlug: "circuito",
+            rounds: [
+              {
+                puzzleId: "uuid-e1-2",
+                game: "sudoku",
+                path: [
+                  [0, 0],
+                  [0, 1],
+                ],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: connections round spoofing game: sequence leaking groups",
+      body: {
+        ...synth,
+        weekly: {
+          connections: {
+            routeSlug: "connessioni",
+            rounds: [
+              {
+                puzzleId: "uuid-e1-3",
+                game: "sequence",
+                groups: [["A", "B", "C", "D"]],
+              },
+            ],
+          },
+        },
+      },
+    },
   ];
 
   for (const { name, body } of nestedLeaks) {
@@ -584,4 +646,81 @@ test("bridge: verifyArenaAnswer enforces strictRemoteId offline, locale/whitelis
     },
   );
   assert.deepEqual(http400, { ok: false, error: "Bad request payload" });
+
+  // Regression E1: flat verify response without `game` key leaking `insight` is rejected
+  const flatVerifyLeak = await bridge.verifyArenaAnswer(
+    {
+      game: "sequence",
+      puzzleId: "00000000-0000-4000-8000-000000000006",
+      level: "base",
+      locale: "it",
+      answer: "72",
+    },
+    {
+      strictRemoteId: true,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            correct: true,
+            insight: "LEAKED_FLAT_VERIFY_INSIGHT",
+          }),
+          { status: 200 },
+        ),
+    },
+  );
+  assert.deepEqual(flatVerifyLeak, {
+    ok: false,
+    error: "Remote verification unavailable",
+  });
+
+  // Regression E3: cross-game practice:* puzzleId is rejected immediately with 0 network requests
+  const preCrossGameCalls = networkCalls;
+  const crossGameOfflineStrict = await bridge.verifyArenaAnswer(
+    {
+      game: "sequence",
+      puzzleId: "practice:connections:it:base:2",
+      level: "base",
+      locale: "it",
+      answer: "72",
+    },
+    { offline: true, strictRemoteId: true, fetchImpl: countingFetch },
+  );
+  assert.equal(networkCalls, preCrossGameCalls);
+  assert.deepEqual(crossGameOfflineStrict, {
+    ok: false,
+    error: "Puzzle ID game mismatch",
+  });
+
+  const crossGameLive = await bridge.verifyArenaAnswer(
+    {
+      game: "connections",
+      puzzleId: "  practice:sequence:it:base:2  ",
+      level: "base",
+      locale: "it",
+      words: ["A", "B", "C", "D"],
+    },
+    { fetchImpl: countingFetch },
+  );
+  assert.equal(networkCalls, preCrossGameCalls);
+  assert.deepEqual(crossGameLive, {
+    ok: false,
+    error: "Puzzle ID game mismatch",
+  });
+
+  const malformedPracticeId = await bridge.verifyArenaAnswer(
+    {
+      game: "sequence",
+      puzzleId: "practice:sequence:it:base:99",
+      level: "base",
+      locale: "it",
+      answer: "72",
+    },
+    { fetchImpl: countingFetch },
+  );
+  assert.equal(networkCalls, preCrossGameCalls);
+  assert.deepEqual(malformedPracticeId, {
+    ok: false,
+    error: "Invalid practice puzzle ID",
+  });
 });

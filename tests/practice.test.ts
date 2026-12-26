@@ -491,6 +491,54 @@ test("practice verification: Sequence, Connections, Reasoning, Khmer digits, Uni
     },
   );
   assert.equal(practice.getPracticeExplanation("not-a-practice-id"), null);
+
+  // Regression E3: cross-game & malformed practice:* puzzleIds are rejected (never fall back to variant 1)
+  assert.deepEqual(
+    practice.verifyPracticeSequence({
+      puzzleId: "practice:connections:it:base:2",
+      level: "base",
+      locale: "it",
+      answer: seq.answer,
+    }),
+    { ok: false, error: "Puzzle ID game mismatch" },
+  );
+  assert.deepEqual(
+    practice.verifyPracticeSequence({
+      puzzleId: "  practice:ai-reasoning-error:en:intermediate:1  ",
+      level: "base",
+      locale: "it",
+      answer: seq.answer,
+    }),
+    { ok: false, error: "Puzzle ID game mismatch" },
+  );
+  assert.deepEqual(
+    practice.verifyPracticeConnections({
+      puzzleId: "practice:sequence:it:base:2",
+      level: "base",
+      locale: "it",
+      words: board.groups[0].words,
+    }),
+    { ok: false, error: "Puzzle ID game mismatch" },
+  );
+  assert.deepEqual(
+    practice.verifyPracticeReasoning({
+      puzzleId: "practice:connections:it:intermediate:2",
+      level: "intermediate",
+      locale: "it",
+      stepIndex: dossier.flawedStepIndex,
+      choice: dossier.correctTrapChoice,
+    }),
+    { ok: false, error: "Puzzle ID game mismatch" },
+  );
+  assert.deepEqual(
+    practice.verifyPracticeSequence({
+      puzzleId: "practice:sequence:it:base:99",
+      level: "base",
+      locale: "it",
+      answer: seq.answer,
+    }),
+    { ok: false, error: "Invalid practice puzzle ID" },
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -627,6 +675,116 @@ test("zero-leak detector: blocks all nested context-propagation & *Hash bypass v
       name: "trial active step sourceTitle leak",
       payload: { kind: "swipe", sourceTitle: "Leak" },
     },
+    // Regression E1: monotonic activeGames prevents child heuristics or spoofed `game` from erasing parent game
+    {
+      name: "E1: word-grid round adding maxMistakes: 4 cannot erase word-grid context",
+      payload: {
+        weekly: {
+          "word-grid": {
+            rounds: [
+              {
+                puzzleId: "uuid-e1-1",
+                grid: [
+                  ["A", "B"],
+                  ["C", "D"],
+                ],
+                minWordLength: 4,
+                maxMistakes: 4,
+                words: ["LEAKED_WORD_GRID_SOLUTION"],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: circuit-path round spoofing game: sudoku cannot erase circuit-path context",
+      payload: {
+        weekly: {
+          "circuit-path": {
+            rounds: [
+              {
+                puzzleId: "uuid-e1-2",
+                game: "sudoku",
+                path: [
+                  [0, 0],
+                  [0, 1],
+                ],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: word-grid round spoofing game: sequence cannot erase word-grid context",
+      payload: {
+        weekly: {
+          "word-grid": {
+            rounds: [
+              {
+                puzzleId: "uuid-e1-3",
+                game: "sequence",
+                words: ["LEAKED_WG_WORDS"],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: connections round spoofing game: sequence cannot erase connections context",
+      payload: {
+        weekly: {
+          connections: {
+            rounds: [
+              {
+                puzzleId: "uuid-e1-4",
+                game: "sequence",
+                groups: [["A", "B", "C", "D"]],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      name: "E1: nested leak inside Trial inspect lines[].metadata",
+      payload: {
+        kind: "inspect",
+        lines: [
+          {
+            id: "L1",
+            text: "ok",
+            metadata: {
+              solution: "HIDDEN_IN_INSPECT_LINE",
+              answerHash: "deadbeef",
+            },
+          },
+        ],
+      },
+    },
+    {
+      name: "E1: flat verify response without game key leaking insight",
+      payload: { ok: true, correct: true, insight: "LEAKED_FLAT_INSIGHT" },
+    },
+    {
+      name: "E1: flat connections verify without game key leaking explanation",
+      payload: {
+        ok: true,
+        matched: false,
+        almost: true,
+        explanation: "LEAKED_FLAT_EXPLANATION",
+      },
+    },
+    {
+      name: "E1: flat reasoning verify without game key leaking insight",
+      payload: {
+        ok: true,
+        stepIsFlawed: true,
+        insight: "LEAKED_FLAT_REASONING_INSIGHT",
+      },
+    },
   ];
 
   for (const { name, payload } of vectors) {
@@ -636,6 +794,52 @@ test("zero-leak detector: blocks all nested context-propagation & *Hash bypass v
       `Expected zero-leak violation for: ${name}`,
     );
   }
+
+  // Verify Trial inspect nested path reports both nested keys explicitly
+  const inspectLeaks = practice.findLeakedSecretFieldPaths({
+    kind: "inspect",
+    lines: [
+      {
+        id: "L1",
+        text: "ok",
+        metadata: { solution: "HIDDEN", answerHash: "deadbeef" },
+      },
+    ],
+  });
+  assert.deepEqual(inspectLeaks, [
+    "lines[0].metadata.solution",
+    "lines[0].metadata.answerHash",
+  ]);
+
+  // Sibling game contexts remain isolated (legitimate connections words next to word-grid stay clean)
+  assert.equal(
+    practice.hasLeakedSecretFields({
+      weekly: {
+        "word-grid": {
+          rounds: [
+            {
+              puzzleId: "uuid-wg-clean",
+              grid: [
+                ["A", "B"],
+                ["C", "D"],
+              ],
+              minWordLength: 4,
+            },
+          ],
+        },
+        connections: {
+          rounds: [
+            {
+              puzzleId: "uuid-conn-clean",
+              words: ["A", "B", "C", "D"],
+              maxMistakes: 4,
+            },
+          ],
+        },
+      },
+    }),
+    false,
+  );
 
   // Non-Hash SHA-256 digest metadata (e.g. parity vectors) stays clean
   assert.equal(

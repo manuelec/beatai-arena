@@ -6,7 +6,7 @@ import {
   PRACTICE_AUTHOR_MODEL,
   PRACTICE_JUDGE_MODEL,
   buildPracticePuzzleId,
-  parsePracticePuzzleId,
+  checkPracticePuzzleIdForGame,
   type PracticeLevel,
   type PracticeLocale,
   type PracticeReasoningDefinition,
@@ -114,19 +114,16 @@ export function verifyPracticeReasoning(input: {
   }
 
   let def: PracticeReasoningDefinition | null = null;
-  if (input.puzzleId) {
-    const parsed = parsePracticePuzzleId(input.puzzleId);
-    if (parsed && parsed.game === "ai-reasoning-error") {
-      const canonicalId = buildPracticePuzzleId(
-        parsed.game,
-        parsed.locale,
-        parsed.level,
-        parsed.variant,
-      );
-      def = REASONING_BY_ID.get(canonicalId) ?? null;
-    }
+  const idCheck = checkPracticePuzzleIdForGame(
+    input.puzzleId,
+    "ai-reasoning-error",
+  );
+  if (idCheck.kind === "error") {
+    return { ok: false, error: idCheck.error };
   }
-  if (!def) {
+  if (idCheck.kind === "match") {
+    def = REASONING_BY_ID.get(idCheck.canonicalId) ?? null;
+  } else {
     def = getPracticeReasoningDefinition({
       locale: input.locale ?? "it",
       level: input.level,

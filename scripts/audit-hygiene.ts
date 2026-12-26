@@ -105,6 +105,11 @@ const FORBIDDEN_DOM_GLOBALS: ReadonlySet<string> = new Set([
   "CanvasRenderingContext2D",
 ]);
 
+const GLOBAL_ROOT_IDENTS: ReadonlySet<string> = new Set([
+  "globalThis",
+  "global",
+]);
+
 const FORBIDDEN_ENGINE_IO_MODULES: ReadonlySet<string> = new Set([
   "fs",
   "fs/promises",
@@ -365,19 +370,30 @@ export function auditRepositoryHygiene(
         const tok = tokens[i];
         const prev = tokens[i - 1];
         const prev2 = tokens[i - 2];
+        const prev3 = tokens[i - 3];
         const next = tokens[i + 1];
-        const isPropertyAccess = prev?.kind === "punct" && prev.value === ".";
-        const isGlobalThisProp =
+        const isPropertyAccess =
+          prev?.kind === "punct" && (prev.value === "." || prev.value === "?.");
+        const isGlobalRootProp =
           isPropertyAccess &&
           prev2?.kind === "ident" &&
-          prev2.value === "globalThis";
-        const isGlobalThisBracket =
+          GLOBAL_ROOT_IDENTS.has(prev2.value);
+        const isGlobalRootBracket =
           prev?.kind === "punct" &&
           prev.value === "[" &&
-          prev2?.kind === "ident" &&
-          prev2.value === "globalThis";
-        const isEffectiveGlobalRef = !isPropertyAccess || isGlobalThisProp;
-        const isObjectKey = next?.kind === "punct" && next.value === ":";
+          ((prev2?.kind === "ident" && GLOBAL_ROOT_IDENTS.has(prev2.value)) ||
+            (prev2?.kind === "punct" &&
+              prev2.value === "?." &&
+              prev3?.kind === "ident" &&
+              GLOBAL_ROOT_IDENTS.has(prev3.value)));
+        const isEffectiveGlobalRef = !isPropertyAccess || isGlobalRootProp;
+        const isObjectKey =
+          next?.kind === "punct" &&
+          next.value === ":" &&
+          !isGlobalRootProp &&
+          ((prev?.kind === "punct" &&
+            (prev.value === "{" || prev.value === "," || prev.value === ";")) ||
+            (prev?.kind === "ident" && prev.value === "readonly"));
 
         if (tok.kind === "ident") {
           if (
@@ -435,7 +451,7 @@ export function auditRepositoryHygiene(
           }
         } else if (tok.kind === "string") {
           if (
-            isGlobalThisBracket &&
+            isGlobalRootBracket &&
             FORBIDDEN_DOM_GLOBALS.has(tok.value) &&
             !flaggedDom.has(tok.value)
           ) {
@@ -443,13 +459,13 @@ export function auditRepositoryHygiene(
             violations.push({
               code: "FORBIDDEN_RUNTIME_IMPORT",
               target: rel,
-              message: `${rel} references forbidden browser DOM global "${tok.value}" via globalThis.`,
+              message: `${rel} references forbidden browser DOM global "${tok.value}" via global object.`,
             });
           }
 
           if (
             inEngines &&
-            isGlobalThisBracket &&
+            isGlobalRootBracket &&
             tok.value === "fetch" &&
             !flaggedFetch
           ) {

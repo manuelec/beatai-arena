@@ -4,13 +4,68 @@
 import path from "node:path";
 
 export type JsToken = {
-  readonly kind: "ident" | "string" | "punct";
+  readonly kind: "ident" | "string" | "number" | "regex" | "punct";
   readonly value: string;
 };
 
+const REGEX_PREFIX_PUNCTS: ReadonlySet<string> = new Set([
+  "(",
+  "[",
+  "{",
+  "}",
+  ",",
+  ";",
+  ":",
+  "=",
+  "!",
+  "?",
+  "&",
+  "|",
+  "^",
+  "~",
+  "+",
+  "-",
+  "*",
+  "/",
+  "%",
+  "<",
+  ">",
+  "${",
+]);
+
+const REGEX_PREFIX_KEYWORDS: ReadonlySet<string> = new Set([
+  "return",
+  "case",
+  "throw",
+  "in",
+  "of",
+  "typeof",
+  "void",
+  "delete",
+  "new",
+  "yield",
+  "await",
+  "else",
+  "do",
+  "export",
+  "default",
+]);
+
+function canStartRegexLiteral(prev: JsToken | undefined): boolean {
+  if (!prev) return true;
+  if (prev.kind === "punct") {
+    return REGEX_PREFIX_PUNCTS.has(prev.value);
+  }
+  if (prev.kind === "ident") {
+    return REGEX_PREFIX_KEYWORDS.has(prev.value);
+  }
+  return false;
+}
+
 /**
  * Strips `//` and `/* ... *\/` comments while preserving identifiers, string
- * literals, and punctuation so comments never cause false positives.
+ * literals (including no-interpolation backtick templates), regex literals,
+ * numeric literals, and punctuation so comments or regexes never blind scanning.
  */
 export function tokenizeJsModuleSurface(source: string): JsToken[] {
   const tokens: JsToken[] = [];
@@ -19,13 +74,27 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
 
   const templateBraceStack: number[] = [];
 
-  const scanTemplateChunk = (): void => {
+  const scanTemplateChunk = (isStartOfTemplate: boolean): void => {
+    let val = "";
     while (i < len) {
       if (source[i] === "\\") {
+        const esc = source[i + 1];
+        if (esc === "\r" && source[i + 2] === "\n") {
+          i += 3;
+          continue;
+        }
+        if (esc === "\n" || esc === "\r") {
+          i += 2;
+          continue;
+        }
+        val += esc ?? "";
         i += 2;
         continue;
       }
       if (source[i] === "$" && source[i + 1] === "{") {
+        if (isStartOfTemplate) {
+          tokens.push({ kind: "punct", value: "`" });
+        }
         templateBraceStack.push(0);
         tokens.push({ kind: "punct", value: "${" });
         i += 2;
@@ -33,10 +102,18 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       }
       if (source[i] === "`") {
         i += 1;
-        tokens.push({ kind: "punct", value: "`" });
+        if (isStartOfTemplate) {
+          tokens.push({ kind: "string", value: val });
+        } else {
+          tokens.push({ kind: "punct", value: "`" });
+        }
         return;
       }
+      val += source[i];
       i += 1;
+    }
+    if (isStartOfTemplate) {
+      tokens.push({ kind: "punct", value: "`" });
     }
   };
 
@@ -62,6 +139,50 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       continue;
     }
 
+    if (ch === "/" && canStartRegexLiteral(tokens[tokens.length - 1])) {
+      const start = i;
+      i += 1;
+      let inCharClass = false;
+      let closed = false;
+      while (i < len) {
+        const c = source[i];
+        if (c === "\n" || c === "\r") break;
+        if (c === "\\") {
+          if (
+            i + 1 >= len ||
+            source[i + 1] === "\n" ||
+            source[i + 1] === "\r"
+          ) {
+            break;
+          }
+          i += 2;
+          continue;
+        }
+        if (c === "[" && !inCharClass) {
+          inCharClass = true;
+          i += 1;
+          continue;
+        }
+        if (c === "]" && inCharClass) {
+          inCharClass = false;
+          i += 1;
+          continue;
+        }
+        if (c === "/" && !inCharClass) {
+          i += 1;
+          while (i < len && /[a-zA-Z]/.test(source[i])) i += 1;
+          tokens.push({ kind: "regex", value: source.slice(start, i) });
+          closed = true;
+          break;
+        }
+        i += 1;
+      }
+      if (closed) continue;
+      i = start + 1;
+      tokens.push({ kind: "punct", value: "/" });
+      continue;
+    }
+
     if (ch === '"' || ch === "'") {
       const quote = ch;
       i += 1;
@@ -82,8 +203,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
 
     if (ch === "`") {
       i += 1;
-      tokens.push({ kind: "punct", value: "`" });
-      scanTemplateChunk();
+      scanTemplateChunk(true);
       continue;
     }
 
@@ -108,7 +228,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
         templateBraceStack.pop();
         tokens.push({ kind: "punct", value: "}$" });
         i += 1;
-        scanTemplateChunk();
+        scanTemplateChunk(false);
         continue;
       }
       tokens.push({ kind: "punct", value: "}" });
@@ -121,6 +241,39 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       i += 1;
       while (i < len && /[A-Za-z0-9_$]/.test(source[i])) i += 1;
       tokens.push({ kind: "ident", value: source.slice(start, i) });
+      continue;
+    }
+
+    if (ch >= "0" && ch <= "9") {
+      const start = i;
+      i += 1;
+      while (i < len && /[0-9A-Za-z_.]/.test(source[i])) {
+        if (
+          (source[i] === "e" || source[i] === "E") &&
+          (source[i + 1] === "+" || source[i + 1] === "-")
+        ) {
+          i += 2;
+          continue;
+        }
+        i += 1;
+      }
+      tokens.push({ kind: "number", value: source.slice(start, i) });
+      continue;
+    }
+
+    if (
+      ch === "?" &&
+      next === "." &&
+      !(source[i + 2] >= "0" && source[i + 2] <= "9")
+    ) {
+      tokens.push({ kind: "punct", value: "?." });
+      i += 2;
+      continue;
+    }
+
+    if ((ch === "+" && next === "+") || (ch === "-" && next === "-")) {
+      tokens.push({ kind: "punct", value: ch + next });
+      i += 2;
       continue;
     }
 
@@ -139,15 +292,20 @@ export function extractModuleSpecifiers(source: string): string[] {
     const tok = tokens[i];
     if (tok.kind !== "ident") continue;
 
-    if (
-      (tok.value === "import" || tok.value === "require") &&
-      tokens[i + 1]?.kind === "punct" &&
-      tokens[i + 1]?.value === "(" &&
-      tokens[i + 2]?.kind === "string"
-    ) {
-      specs.push(tokens[i + 2].value);
-      i += 2;
-      continue;
+    if (tok.value === "import" || tok.value === "require") {
+      const openIdx =
+        tokens[i + 1]?.kind === "punct" && tokens[i + 1]?.value === "?."
+          ? i + 2
+          : i + 1;
+      if (
+        tokens[openIdx]?.kind === "punct" &&
+        tokens[openIdx]?.value === "(" &&
+        tokens[openIdx + 1]?.kind === "string"
+      ) {
+        specs.push(tokens[openIdx + 1].value);
+        i = openIdx + 1;
+        continue;
+      }
     }
 
     if (tok.value === "import" && tokens[i + 1]?.kind === "string") {
@@ -158,7 +316,12 @@ export function extractModuleSpecifiers(source: string): string[] {
 
     if (tok.value === "import" || tok.value === "export") {
       const prev = tokens[i - 1];
-      if (prev?.kind === "punct" && prev.value === ".") continue;
+      if (
+        prev?.kind === "punct" &&
+        (prev.value === "." || prev.value === "?.")
+      ) {
+        continue;
+      }
 
       let j = i + 1;
       if (tok.value === "export") {

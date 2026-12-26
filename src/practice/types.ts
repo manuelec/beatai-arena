@@ -66,6 +66,58 @@ export function buildPracticePuzzleId(
   return `practice:${game}:${locale}:${level}:${variant}`;
 }
 
+export type PracticePuzzleIdCheck =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "match";
+      readonly parsed: ParsedPracticePuzzleId;
+      readonly canonicalId: string;
+    }
+  | { readonly kind: "error"; readonly error: string };
+
+/**
+ * Validates an optional `puzzleId` against a specific `expectedGame`.
+ * Non-`practice:` IDs (e.g. remote UUIDs or omitted IDs) return `{ kind: "none" }`,
+ * matching practice IDs return `{ kind: "match", parsed, canonicalId }`, and
+ * cross-game or malformed `practice:*` IDs return `{ kind: "error", error }`.
+ */
+export function checkPracticePuzzleIdForGame(
+  puzzleId: string | null | undefined,
+  expectedGame: PracticeGame,
+): PracticePuzzleIdCheck {
+  if (typeof puzzleId !== "string") return { kind: "none" };
+  const trimmed = puzzleId.trim();
+  if (!trimmed.startsWith("practice:")) return { kind: "none" };
+
+  const parsed = parsePracticePuzzleId(trimmed);
+  if (!parsed) {
+    const secondSegment = trimmed.split(":")[1];
+    if (
+      secondSegment &&
+      secondSegment !== expectedGame &&
+      (secondSegment === "sequence" ||
+        secondSegment === "connections" ||
+        secondSegment === "ai-reasoning-error")
+    ) {
+      return { kind: "error", error: "Puzzle ID game mismatch" };
+    }
+    return { kind: "error", error: "Invalid practice puzzle ID" };
+  }
+  if (parsed.game !== expectedGame) {
+    return { kind: "error", error: "Puzzle ID game mismatch" };
+  }
+  return {
+    kind: "match",
+    parsed,
+    canonicalId: buildPracticePuzzleId(
+      parsed.game,
+      parsed.locale,
+      parsed.level,
+      parsed.variant,
+    ),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Sequence practice types
 // ---------------------------------------------------------------------------

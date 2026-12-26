@@ -31,30 +31,41 @@ const KNOWN_GAME_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 type LeakContext = {
-  readonly activeGame?: string;
+  readonly activeGames: ReadonlySet<string>;
   readonly inDaily: boolean;
   readonly inRoundOrVerify: boolean;
+  readonly inTrialLines: boolean;
 };
 
 const ROOT_CONTEXT: LeakContext = {
-  activeGame: undefined,
+  activeGames: new Set(),
   inDaily: false,
   inRoundOrVerify: false,
+  inTrialLines: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizeKnownGame(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return KNOWN_GAME_NAMES.has(trimmed) ? trimmed : null;
+}
+
 function isConnectionsObject(obj: Record<string, unknown>): boolean {
-  if (obj.game === "connections") return true;
+  if (normalizeKnownGame(obj.game) === "connections") return true;
   if (
     typeof obj.puzzleId === "string" &&
     obj.puzzleId.trim().startsWith("practice:connections:")
   ) {
     return true;
   }
-  return Array.isArray(obj.words) && typeof obj.maxMistakes === "number";
+  return (
+    (Array.isArray(obj.words) && typeof obj.maxMistakes === "number") ||
+    (typeof obj.matched === "boolean" && typeof obj.almost === "boolean")
+  );
 }
 
 function isConnectionsGroupsArray(value: unknown): boolean {
@@ -68,7 +79,7 @@ function isConnectionsGroupsArray(value: unknown): boolean {
 }
 
 function isCircuitObject(obj: Record<string, unknown>): boolean {
-  if (obj.game === "circuit-path") return true;
+  if (normalizeKnownGame(obj.game) === "circuit-path") return true;
   return (
     Array.isArray(obj.checkpoints) &&
     Array.isArray(obj.walls) &&
@@ -78,7 +89,7 @@ function isCircuitObject(obj: Record<string, unknown>): boolean {
 }
 
 function isWordGridObject(obj: Record<string, unknown>): boolean {
-  if (obj.game === "word-grid") return true;
+  if (normalizeKnownGame(obj.game) === "word-grid") return true;
   return Array.isArray(obj.grid) && typeof obj.minWordLength === "number";
 }
 
@@ -108,25 +119,39 @@ function isPublicPracticeRoundObject(obj: Record<string, unknown>): boolean {
   );
 }
 
-function resolveObjectGame(
-  obj: Record<string, unknown>,
-  inherited?: string,
-): string | undefined {
-  if (typeof obj.game === "string" && KNOWN_GAME_NAMES.has(obj.game)) {
-    return obj.game;
+function isRoundOrVerifyObject(obj: Record<string, unknown>): boolean {
+  if (isPublicPracticeRoundObject(obj)) return true;
+  if (typeof obj.puzzleId === "string") return true;
+  if (
+    typeof obj.ok === "boolean" &&
+    (typeof obj.game === "string" ||
+      typeof obj.correct === "boolean" ||
+      typeof obj.matched === "boolean" ||
+      typeof obj.stepIsFlawed === "boolean")
+  ) {
+    return true;
   }
-  if (isConnectionsObject(obj)) return "connections";
-  if (isCircuitObject(obj)) return "circuit-path";
-  if (isWordGridObject(obj)) return "word-grid";
+  return false;
+}
+
+function collectObjectGames(
+  obj: Record<string, unknown>,
+  inherited: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const next = new Set(inherited);
+  const explicitGame = normalizeKnownGame(obj.game);
+  if (explicitGame) next.add(explicitGame);
+  if (isConnectionsObject(obj)) next.add("connections");
+  if (isCircuitObject(obj)) next.add("circuit-path");
+  if (isWordGridObject(obj)) next.add("word-grid");
   if (typeof obj.puzzleId === "string") {
     const trimmed = obj.puzzleId.trim();
-    if (trimmed.startsWith("practice:connections:")) return "connections";
-    if (trimmed.startsWith("practice:sequence:")) return "sequence";
-    if (trimmed.startsWith("practice:ai-reasoning-error:")) {
-      return "ai-reasoning-error";
+    if (trimmed.startsWith("practice:")) {
+      const prefixGame = normalizeKnownGame(trimmed.split(":")[1]);
+      if (prefixGame) next.add(prefixGame);
     }
   }
-  return inherited;
+  return next;
 }
 
 function walkForLeaks(
@@ -149,20 +174,12 @@ function walkForLeaks(
 
   if (!isRecord(value)) return;
 
-  const activeGame = resolveObjectGame(value, context.activeGame);
+  const activeGames = collectObjectGames(value, context.activeGames);
   const inDaily = context.inDaily || isDailyBoardOrCatalogObject(value);
   const inRoundOrVerify =
-    context.inRoundOrVerify ||
-    isPublicPracticeRoundObject(value) ||
-    typeof value.puzzleId === "string" ||
-    (typeof value.ok === "boolean" && typeof value.game === "string");
+    context.inRoundOrVerify || isRoundOrVerifyObject(value);
   const trialStepObj = isActiveTrialStepObject(value);
-
-  const nextContext: LeakContext = {
-    activeGame,
-    inDaily,
-    inRoundOrVerify,
-  };
+  const inTrialSpoilerZone = trialStepObj || context.inTrialLines;
 
   for (const [key, nested] of Object.entries(value)) {
     const fieldPath = pathPrefix ? `${pathPrefix}.${key}` : key;
@@ -173,17 +190,17 @@ function walkForLeaks(
     }
     if (
       key === "groups" &&
-      (activeGame === "connections" || isConnectionsGroupsArray(nested))
+      (activeGames.has("connections") || isConnectionsGroupsArray(nested))
     ) {
       leaks.push(fieldPath);
       continue;
     }
-    if (activeGame === "circuit-path" && key === "path") {
+    if (activeGames.has("circuit-path") && key === "path") {
       leaks.push(fieldPath);
       continue;
     }
     if (
-      activeGame === "word-grid" &&
+      activeGames.has("word-grid") &&
       (key === "words" || key === "citedWords")
     ) {
       leaks.push(fieldPath);
@@ -194,14 +211,14 @@ function walkForLeaks(
       continue;
     }
     if (
-      (inRoundOrVerify || activeGame === "word-grid") &&
+      (inRoundOrVerify || activeGames.has("word-grid")) &&
       (key === "insight" || key === "explanation")
     ) {
       leaks.push(fieldPath);
       continue;
     }
     if (
-      trialStepObj &&
+      inTrialSpoilerZone &&
       (key === "trapTag" ||
         key === "note" ||
         key === "sourceTitle" ||
@@ -211,35 +228,18 @@ function walkForLeaks(
       continue;
     }
 
-    // Check inspect lines nested inside active Trial steps for spoiler metadata
-    if (trialStepObj && key === "lines" && Array.isArray(nested)) {
-      for (let i = 0; i < nested.length; i += 1) {
-        const line = nested[i];
-        if (isRecord(line)) {
-          for (const lineKey of Object.keys(line)) {
-            if (
-              ALWAYS_FORBIDDEN_KEYS.has(lineKey) ||
-              lineKey.endsWith("Hash") ||
-              lineKey === "note" ||
-              lineKey === "sourceTitle" ||
-              lineKey === "sourceUrl"
-            ) {
-              leaks.push(`${fieldPath}[${i}].${lineKey}`);
-            }
-          }
-        }
-      }
-      continue;
-    }
-
+    const childGames = KNOWN_GAME_NAMES.has(key)
+      ? new Set([...activeGames, key])
+      : activeGames;
     const childContext: LeakContext = {
-      activeGame: KNOWN_GAME_NAMES.has(key) ? key : nextContext.activeGame,
-      inDaily: nextContext.inDaily || key === "daily",
+      activeGames: childGames,
+      inDaily: inDaily || key === "daily",
       inRoundOrVerify:
-        nextContext.inRoundOrVerify ||
+        inRoundOrVerify ||
         key === "rounds" ||
         key === "round" ||
         key === "result",
+      inTrialLines: context.inTrialLines || (trialStepObj && key === "lines"),
     };
 
     walkForLeaks(nested, fieldPath, seen, leaks, childContext);

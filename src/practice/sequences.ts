@@ -2,7 +2,7 @@ import {
   PRACTICE_AUTHOR_MODEL,
   PRACTICE_JUDGE_MODEL,
   buildPracticePuzzleId,
-  parsePracticePuzzleId,
+  checkPracticePuzzleIdForGame,
   type PracticeLevel,
   type PracticeLocale,
   type PracticeSequenceDefinition,
@@ -413,19 +413,13 @@ export function verifyPracticeSequence(input: {
   }
 
   let def: PracticeSequenceDefinition | null = null;
-  if (input.puzzleId) {
-    const parsed = parsePracticePuzzleId(input.puzzleId);
-    if (parsed && parsed.game === "sequence") {
-      const canonicalId = buildPracticePuzzleId(
-        parsed.game,
-        parsed.locale,
-        parsed.level,
-        parsed.variant,
-      );
-      def = SEQUENCE_BY_ID.get(canonicalId) ?? null;
-    }
+  const idCheck = checkPracticePuzzleIdForGame(input.puzzleId, "sequence");
+  if (idCheck.kind === "error") {
+    return { ok: false, error: idCheck.error };
   }
-  if (!def) {
+  if (idCheck.kind === "match") {
+    def = SEQUENCE_BY_ID.get(idCheck.canonicalId) ?? null;
+  } else {
     def = getPracticeSequenceDefinition({
       locale: input.locale ?? "it",
       level: input.level,

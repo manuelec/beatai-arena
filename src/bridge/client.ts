@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, type Locale } from "../engines/types.ts";
 import {
+  checkPracticePuzzleIdForGame,
   hasLeakedSecretFields,
-  isPracticePuzzleId,
   verifyPracticeAnswer,
 } from "../practice/index.ts";
 import {
@@ -257,10 +257,14 @@ function fallbackPracticeVerify(
   request: ArenaVerifyRequest,
   options?: BridgeClientOptions,
 ): ArenaVerifyResponse {
+  const idCheck = checkPracticePuzzleIdForGame(request.puzzleId, request.game);
+  if (idCheck.kind === "error") {
+    return { ok: false, error: idCheck.error };
+  }
   if (
     options?.strictRemoteId === true &&
     request.puzzleId &&
-    !isPracticePuzzleId(request.puzzleId)
+    idCheck.kind !== "match"
   ) {
     return { ok: false, error: "Remote verification unavailable" };
   }
@@ -307,7 +311,11 @@ export async function verifyArenaAnswer(
   const checked = validateVerifyRequestBounds(request);
   if (!checked.ok) return checked;
 
-  if (options?.offline === true || isPracticePuzzleId(request.puzzleId)) {
+  const idCheck = checkPracticePuzzleIdForGame(request.puzzleId, request.game);
+  if (idCheck.kind === "error") {
+    return { ok: false, error: idCheck.error };
+  }
+  if (options?.offline === true || idCheck.kind === "match") {
     return fallbackPracticeVerify(request, options);
   }
 
@@ -366,7 +374,10 @@ export async function verifyArenaAnswer(
     clearTimeout(timer);
   }
 
-  if (hasLeakedSecretFields(parsed)) {
+  if (
+    hasLeakedSecretFields(parsed) ||
+    hasLeakedSecretFields({ game: request.game, result: parsed })
+  ) {
     return fallbackPracticeVerify(request, options);
   }
 

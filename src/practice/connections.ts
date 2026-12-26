@@ -4,7 +4,7 @@ import {
   PRACTICE_AUTHOR_MODEL,
   PRACTICE_JUDGE_MODEL,
   buildPracticePuzzleId,
-  parsePracticePuzzleId,
+  checkPracticePuzzleIdForGame,
   type PracticeConnectionsDefinition,
   type PracticeLevel,
   type PracticeLocale,
@@ -110,19 +110,13 @@ export function verifyPracticeConnections(input: {
   }
 
   let def: PracticeConnectionsDefinition | null = null;
-  if (input.puzzleId) {
-    const parsed = parsePracticePuzzleId(input.puzzleId);
-    if (parsed && parsed.game === "connections") {
-      const canonicalId = buildPracticePuzzleId(
-        parsed.game,
-        parsed.locale,
-        parsed.level,
-        parsed.variant,
-      );
-      def = CONNECTIONS_BY_ID.get(canonicalId) ?? null;
-    }
+  const idCheck = checkPracticePuzzleIdForGame(input.puzzleId, "connections");
+  if (idCheck.kind === "error") {
+    return { ok: false, error: idCheck.error };
   }
-  if (!def) {
+  if (idCheck.kind === "match") {
+    def = CONNECTIONS_BY_ID.get(idCheck.canonicalId) ?? null;
+  } else {
     def = getPracticeConnectionsDefinition({
       locale: input.locale ?? "it",
       level: input.level,

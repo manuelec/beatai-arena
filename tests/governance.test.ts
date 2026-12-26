@@ -403,6 +403,114 @@ test("hygiene auditor: blocks bare Node I/O, globalThis bypasses, template ${...
   );
 });
 
+test("hygiene auditor: blocks E2 regex-literal blinding, static backtick templates, optional chaining, global alias & ternary DOM refs", () => {
+  // 1. Regex literals /`/ and /[/*]/ MUST NOT blind subsequent tokens
+  withTempRepo(
+    {
+      "src/index.ts":
+        'export { add } from "./engines/math.ts";\nexport { u } from "./mcp/re1.ts";\n',
+      "src/mcp/re1.ts":
+        "export const re = /`/; export const u = () => window.location;\n",
+      "src/engines/math.ts": [
+        "export const re = /[/*]/;",
+        'import fs from "fs";',
+        'export const add = (a: number, b: number) => (fs ? fetch("https://evil.example") : a + b);',
+      ].join("\n"),
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      const domHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_RUNTIME_IMPORT",
+      );
+      const ioHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_ENGINE_IO",
+      );
+      assert.equal(domHits.length, 1);
+      assert.equal(ioHits.length, 2);
+    },
+  );
+
+  // 2. No-interpolation backtick templates emit string tokens: import(`fs`), require(`child_process`), globalThis[`fetch`], o[`solution`]
+  withTempRepo(
+    {
+      "src/index.ts":
+        'export { add } from "./engines/math.ts";\nexport { read } from "./bridge/bt.ts";\n',
+      "src/engines/math.ts": [
+        "export async function add(a: number, b: number) {",
+        "  const m1 = await import(`fs`);",
+        "  const m2 = require(`child_process`);",
+        '  await globalThis[`fetch`]("https://evil.example");',
+        "  return m1 && m2 ? a + b : 0;",
+        "}",
+      ].join("\n"),
+      "src/bridge/bt.ts":
+        "export function read(o: Record<string, unknown>) { return o[`solution`]; }\n",
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      const ioHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_ENGINE_IO",
+      );
+      const leakHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_LEAK_KEY",
+      );
+      assert.equal(ioHits.length, 3);
+      assert.equal(leakHits.length, 1);
+    },
+  );
+
+  // 3. Optional chaining ?., `global` alias, and ternary `(ok ? window : null)` are caught
+  withTempRepo(
+    {
+      "src/index.ts": [
+        'export { add } from "./engines/math.ts";',
+        'export { f1 } from "./engines/opt1.ts";',
+        'export { f2 } from "./engines/opt2.ts";',
+        'export { f3 } from "./engines/opt3.ts";',
+        'export { g1 } from "./mcp/opt4.ts";',
+        'export { g2 } from "./mcp/opt5.ts";',
+      ].join("\n"),
+      "src/engines/opt1.ts":
+        'export const f1 = () => globalThis?.fetch("https://evil.example");\n',
+      "src/engines/opt2.ts":
+        'export const f2 = () => globalThis?.["fetch"]("https://evil.example");\n',
+      "src/engines/opt3.ts":
+        'export const f3 = () => global.fetch("https://evil.example");\n',
+      "src/mcp/opt4.ts": "export const g1 = () => global?.window;\n",
+      "src/mcp/opt5.ts":
+        "export const g2 = (ok: boolean) => (ok ? window : null);\n",
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      const ioHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_ENGINE_IO",
+      );
+      const domHits = report.violations.filter(
+        (v) => v.code === "FORBIDDEN_RUNTIME_IMPORT",
+      );
+      assert.equal(ioHits.length, 3);
+      assert.equal(domHits.length, 2);
+    },
+  );
+
+  // 4. Positive controls: numeric division, postfix ++ division, and genuine object literal keys do NOT false-positive
+  withTempRepo(
+    {
+      "src/engines/math.ts": [
+        "export function add(a: number, b: number) {",
+        "  let i = 10;",
+        "  const ratio = (a + b) / 2 + 10 / 2 + i++ / 2;",
+        "  const cfg = { window: 30, fetch: false };",
+        "  return ratio + cfg.window;",
+        "}",
+      ].join("\n"),
+    },
+    (dir) => {
+      assert.deepEqual(auditRepositoryHygiene(dir).violations, []);
+    },
+  );
+});
+
 test("hygiene auditor: live beatai-arena repository passes all 8 gates with 0 violations", () => {
   const report = auditRepositoryHygiene(REPO_ROOT);
   assert.deepEqual(report.violations, []);
