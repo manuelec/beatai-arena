@@ -9,6 +9,7 @@ import {
   auditRepositoryHygiene,
   extractModuleSpecifiers,
   extractPackageName,
+  tokenizeJsModuleSurface,
   type HygieneViolationCode,
 } from "../scripts/audit-hygiene.ts";
 import {
@@ -507,6 +508,143 @@ test("hygiene auditor: blocks E2 regex-literal blinding, static backtick templat
     },
     (dir) => {
       assert.deepEqual(auditRepositoryHygiene(dir).violations, []);
+    },
+  );
+});
+
+test("hygiene lexer E4a & E4b: handles control-statement paren regexes and property-access keyword division accurately", () => {
+  // E4a: if / while / for / for-await / with closing `)` allows regex body without blinding
+  withTempRepo(
+    {
+      "src/index.ts": [
+        'export { add } from "./engines/math.ts";',
+        'export { e4aIfTick } from "./mcp/e4a-if-tick.ts";',
+        'export { e4aWhile } from "./mcp/e4a-while.ts";',
+        'export { e4aFor } from "./engines/e4a-for.ts";',
+        'export { e4aForAwait } from "./engines/e4a-for-await.ts";',
+        'export { e4aWith } from "./engines/e4a-with.ts";',
+        'export { e4aComment } from "./engines/e4a-comment.ts";',
+        'export { e4aNested } from "./engines/e4a-nested.ts";',
+      ].join("\n"),
+      "src/engines/math.ts":
+        'export function add(cond: boolean, s: string) { if (cond) /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+      "src/mcp/e4a-if-tick.ts":
+        "export function e4aIfTick(cond: boolean, s: string) { if (cond) /`/.test(s); return window.location; }\n",
+      "src/mcp/e4a-while.ts":
+        "export function e4aWhile(cond: boolean, s: string) { while (cond) /`/.test(s); return window.location; }\n",
+      "src/engines/e4a-for.ts":
+        'export function e4aFor(xs: string[]) { for (const s of xs) /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+      "src/engines/e4a-for-await.ts":
+        'export async function e4aForAwait(xs: AsyncIterable<string>) { for await (const s of xs) /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+      "src/engines/e4a-with.ts":
+        'export function e4aWith(o: object, s: string) { with (o) /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+      "src/engines/e4a-comment.ts":
+        'export function e4aComment(cond: boolean, s: string) { if (cond) /* note */ /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+      "src/engines/e4a-nested.ts":
+        'export function e4aNested(a: number, b: number, s: string) { if ((a + b) / 2 > 0) /[/*]/.test(s); return fetch("https://evil.example"); }\n',
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      const ioTargets = report.violations
+        .filter((v) => v.code === "FORBIDDEN_ENGINE_IO")
+        .map((v) => v.target)
+        .sort();
+      const domTargets = report.violations
+        .filter((v) => v.code === "FORBIDDEN_RUNTIME_IMPORT")
+        .map((v) => v.target)
+        .sort();
+      assert.deepEqual(ioTargets, [
+        "src/engines/e4a-comment.ts",
+        "src/engines/e4a-for-await.ts",
+        "src/engines/e4a-for.ts",
+        "src/engines/e4a-nested.ts",
+        "src/engines/e4a-with.ts",
+        "src/engines/math.ts",
+      ]);
+      assert.deepEqual(domTargets, [
+        "src/mcp/e4a-if-tick.ts",
+        "src/mcp/e4a-while.ts",
+      ]);
+    },
+  );
+
+  // E4a positive controls: expression `(a + b) / 2` and method calls `obj.if(x) / 2`, `obj?.while(x) / 2` stay division
+  withTempRepo(
+    {
+      "src/engines/math.ts": [
+        "export function add(a: number, b: number, obj: { if(x: number): number; while(x: number): number }) {",
+        "  const p = (a + b) / 2; /* window comment */",
+        "  const q = obj.if(a) / 2; // window comment",
+        "  const r = obj?.while(b) / 2; // fetch counter",
+        "  return p + q + r;",
+        "}",
+      ].join("\n"),
+    },
+    (dir) => {
+      assert.deepEqual(auditRepositoryHygiene(dir).violations, []);
+    },
+  );
+
+  // E4b positive controls: keyword-named properties followed by `/` stay division (no comment destruction or false positives)
+  const cleanTokens = tokenizeJsModuleSurface(
+    "export const half = (mod: { default: number }) => mod.default / 2; // sliding window midpoint\n",
+  );
+  assert.equal(
+    cleanTokens.some((tok) => tok.kind === "regex"),
+    false,
+  );
+  assert.equal(
+    cleanTokens.some((tok) => tok.kind === "ident" && tok.value === "window"),
+    false,
+  );
+
+  withTempRepo(
+    {
+      "src/engines/math.ts": [
+        "export const halfDefault = (mod: { default: number }) => mod.default / 2; // sliding window midpoint",
+        "export const halfIn = (stats: { in: number }) => stats.in / 2; // fetch counter",
+        "export const halfOpt = (mod: { default: number }) => mod?.default / 2; // window.location note",
+        "export const halfElseDo = (o: { else: number; do: number }) => o.else / 2 + o.do / 2; // fetch window",
+        "export const add = (a: number, b: number) => a + b;",
+      ].join("\n"),
+    },
+    (dir) => {
+      assert.deepEqual(auditRepositoryHygiene(dir).violations, []);
+    },
+  );
+
+  // E4b blinding regressions: keyword property division MUST NOT swallow subsequent fetch/window or destroy `//` before backtick
+  withTempRepo(
+    {
+      "src/index.ts": [
+        'export { add } from "./engines/math.ts";',
+        'export { leakDefault } from "./mcp/e4b-default.ts";',
+        'export { leakBacktick } from "./engines/e4b-backtick.ts";',
+      ].join("\n"),
+      "src/engines/math.ts":
+        'export const add = (o: { in: number }) => o.in / 2 + Number(fetch("https://evil.example")) / 3;\n',
+      "src/mcp/e4b-default.ts":
+        "export const leakDefault = (o: { default: number }) => o.default / 2 + Number(window.location) / 3;\n",
+      "src/engines/e4b-backtick.ts": [
+        "export const half = (mod: { default: number }) => mod.default / 2; // see `note",
+        'export const leakBacktick = () => fetch("https://evil.example");',
+      ].join("\n"),
+    },
+    (dir) => {
+      const report = auditRepositoryHygiene(dir);
+      const ioTargets = report.violations
+        .filter((v) => v.code === "FORBIDDEN_ENGINE_IO")
+        .map((v) => v.target)
+        .sort();
+      const domTargets = report.violations
+        .filter((v) => v.code === "FORBIDDEN_RUNTIME_IMPORT")
+        .map((v) => v.target)
+        .sort();
+      assert.deepEqual(ioTargets, [
+        "src/engines/e4b-backtick.ts",
+        "src/engines/math.ts",
+      ]);
+      assert.deepEqual(domTargets, ["src/mcp/e4b-default.ts"]);
     },
   );
 });

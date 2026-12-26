@@ -51,12 +51,33 @@ const REGEX_PREFIX_KEYWORDS: ReadonlySet<string> = new Set([
   "default",
 ]);
 
-function canStartRegexLiteral(prev: JsToken | undefined): boolean {
+const CTRL_PAREN_KEYWORDS: ReadonlySet<string> = new Set([
+  "if",
+  "while",
+  "for",
+  "with",
+]);
+
+function isDotPunct(tok: JsToken | undefined): boolean {
+  return tok?.kind === "punct" && (tok.value === "." || tok.value === "?.");
+}
+
+function canStartRegexLiteral(
+  prev: JsToken | undefined,
+  prev2: JsToken | undefined,
+  prevClosedCtrlParen: boolean,
+): boolean {
   if (!prev) return true;
   if (prev.kind === "punct") {
+    if (prev.value === ")") {
+      return prevClosedCtrlParen;
+    }
     return REGEX_PREFIX_PUNCTS.has(prev.value);
   }
   if (prev.kind === "ident") {
+    if (isDotPunct(prev2)) {
+      return false;
+    }
     return REGEX_PREFIX_KEYWORDS.has(prev.value);
   }
   return false;
@@ -73,6 +94,33 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
   let i = 0;
 
   const templateBraceStack: number[] = [];
+  const parenStartsCtrl: boolean[] = [];
+  let prevClosedCtrlParen = false;
+
+  const pushToken = (tok: JsToken): void => {
+    if (tok.kind === "punct" && tok.value === "(") {
+      const prev = tokens[tokens.length - 1];
+      const prev2 = tokens[tokens.length - 2];
+      const prev3 = tokens[tokens.length - 3];
+      const isDirectCtrl =
+        !isDotPunct(prev2) &&
+        prev?.kind === "ident" &&
+        CTRL_PAREN_KEYWORDS.has(prev.value);
+      const isForAwaitCtrl =
+        !isDotPunct(prev3) &&
+        prev?.kind === "ident" &&
+        prev.value === "await" &&
+        prev2?.kind === "ident" &&
+        prev2.value === "for";
+      parenStartsCtrl.push(isDirectCtrl || isForAwaitCtrl);
+      prevClosedCtrlParen = false;
+    } else if (tok.kind === "punct" && tok.value === ")") {
+      prevClosedCtrlParen = parenStartsCtrl.pop() ?? false;
+    } else {
+      prevClosedCtrlParen = false;
+    }
+    tokens.push(tok);
+  };
 
   const scanTemplateChunk = (isStartOfTemplate: boolean): void => {
     let val = "";
@@ -93,19 +141,19 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       }
       if (source[i] === "$" && source[i + 1] === "{") {
         if (isStartOfTemplate) {
-          tokens.push({ kind: "punct", value: "`" });
+          pushToken({ kind: "punct", value: "`" });
         }
         templateBraceStack.push(0);
-        tokens.push({ kind: "punct", value: "${" });
+        pushToken({ kind: "punct", value: "${" });
         i += 2;
         return;
       }
       if (source[i] === "`") {
         i += 1;
         if (isStartOfTemplate) {
-          tokens.push({ kind: "string", value: val });
+          pushToken({ kind: "string", value: val });
         } else {
-          tokens.push({ kind: "punct", value: "`" });
+          pushToken({ kind: "punct", value: "`" });
         }
         return;
       }
@@ -113,7 +161,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       i += 1;
     }
     if (isStartOfTemplate) {
-      tokens.push({ kind: "punct", value: "`" });
+      pushToken({ kind: "punct", value: "`" });
     }
   };
 
@@ -139,7 +187,14 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       continue;
     }
 
-    if (ch === "/" && canStartRegexLiteral(tokens[tokens.length - 1])) {
+    if (
+      ch === "/" &&
+      canStartRegexLiteral(
+        tokens[tokens.length - 1],
+        tokens[tokens.length - 2],
+        prevClosedCtrlParen,
+      )
+    ) {
       const start = i;
       i += 1;
       let inCharClass = false;
@@ -171,7 +226,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
         if (c === "/" && !inCharClass) {
           i += 1;
           while (i < len && /[a-zA-Z]/.test(source[i])) i += 1;
-          tokens.push({ kind: "regex", value: source.slice(start, i) });
+          pushToken({ kind: "regex", value: source.slice(start, i) });
           closed = true;
           break;
         }
@@ -179,7 +234,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       }
       if (closed) continue;
       i = start + 1;
-      tokens.push({ kind: "punct", value: "/" });
+      pushToken({ kind: "punct", value: "/" });
       continue;
     }
 
@@ -197,7 +252,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
         }
       }
       if (source[i] === quote) i += 1;
-      tokens.push({ kind: "string", value: val });
+      pushToken({ kind: "string", value: val });
       continue;
     }
 
@@ -211,7 +266,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       if (templateBraceStack.length > 0) {
         templateBraceStack[templateBraceStack.length - 1] += 1;
       }
-      tokens.push({ kind: "punct", value: "{" });
+      pushToken({ kind: "punct", value: "{" });
       i += 1;
       continue;
     }
@@ -221,17 +276,17 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
         const top = templateBraceStack[templateBraceStack.length - 1];
         if (top > 0) {
           templateBraceStack[templateBraceStack.length - 1] = top - 1;
-          tokens.push({ kind: "punct", value: "}" });
+          pushToken({ kind: "punct", value: "}" });
           i += 1;
           continue;
         }
         templateBraceStack.pop();
-        tokens.push({ kind: "punct", value: "}$" });
+        pushToken({ kind: "punct", value: "}$" });
         i += 1;
         scanTemplateChunk(false);
         continue;
       }
-      tokens.push({ kind: "punct", value: "}" });
+      pushToken({ kind: "punct", value: "}" });
       i += 1;
       continue;
     }
@@ -240,7 +295,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       const start = i;
       i += 1;
       while (i < len && /[A-Za-z0-9_$]/.test(source[i])) i += 1;
-      tokens.push({ kind: "ident", value: source.slice(start, i) });
+      pushToken({ kind: "ident", value: source.slice(start, i) });
       continue;
     }
 
@@ -257,7 +312,7 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
         }
         i += 1;
       }
-      tokens.push({ kind: "number", value: source.slice(start, i) });
+      pushToken({ kind: "number", value: source.slice(start, i) });
       continue;
     }
 
@@ -266,18 +321,18 @@ export function tokenizeJsModuleSurface(source: string): JsToken[] {
       next === "." &&
       !(source[i + 2] >= "0" && source[i + 2] <= "9")
     ) {
-      tokens.push({ kind: "punct", value: "?." });
+      pushToken({ kind: "punct", value: "?." });
       i += 2;
       continue;
     }
 
     if ((ch === "+" && next === "+") || (ch === "-" && next === "-")) {
-      tokens.push({ kind: "punct", value: ch + next });
+      pushToken({ kind: "punct", value: ch + next });
       i += 2;
       continue;
     }
 
-    tokens.push({ kind: "punct", value: ch });
+    pushToken({ kind: "punct", value: ch });
     i += 1;
   }
 

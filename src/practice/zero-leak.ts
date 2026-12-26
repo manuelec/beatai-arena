@@ -33,15 +33,17 @@ const KNOWN_GAME_NAMES: ReadonlySet<string> = new Set([
 type LeakContext = {
   readonly activeGames: ReadonlySet<string>;
   readonly inDaily: boolean;
+  readonly inUnrevealedDailyCell: boolean;
   readonly inRoundOrVerify: boolean;
-  readonly inTrialLines: boolean;
+  readonly inTrialStep: boolean;
 };
 
 const ROOT_CONTEXT: LeakContext = {
   activeGames: new Set(),
   inDaily: false,
+  inUnrevealedDailyCell: false,
   inRoundOrVerify: false,
-  inTrialLines: false,
+  inTrialStep: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -154,18 +156,55 @@ function collectObjectGames(
   return next;
 }
 
+function contextSignature(
+  activeGames: ReadonlySet<string>,
+  inDaily: boolean,
+  inUnrevealedDailyCell: boolean,
+  inRoundOrVerify: boolean,
+  inTrialStep: boolean,
+): string {
+  const gamesKey =
+    activeGames.size === 0
+      ? ""
+      : activeGames.size === 1
+        ? [...activeGames][0]
+        : [...activeGames].sort().join(",");
+  return `${gamesKey}|${inDaily ? 1 : 0}${inUnrevealedDailyCell ? 1 : 0}${inRoundOrVerify ? 1 : 0}${inTrialStep ? 1 : 0}`;
+}
+
+function markVisited(
+  seen: WeakMap<object, Set<string>>,
+  value: object,
+  sig: string,
+): boolean {
+  let visited = seen.get(value);
+  if (visited?.has(sig)) return false;
+  if (!visited) {
+    visited = new Set<string>();
+    seen.set(value, visited);
+  }
+  visited.add(sig);
+  return true;
+}
+
 function walkForLeaks(
   value: unknown,
   pathPrefix: string,
-  seen: WeakSet<object>,
+  seen: WeakMap<object, Set<string>>,
   leaks: string[],
   context: LeakContext,
 ): void {
   if (typeof value !== "object" || value === null) return;
-  if (seen.has(value)) return;
-  seen.add(value);
 
   if (Array.isArray(value)) {
+    const arraySig = contextSignature(
+      context.activeGames,
+      context.inDaily,
+      context.inUnrevealedDailyCell,
+      context.inRoundOrVerify,
+      context.inTrialStep,
+    );
+    if (!markVisited(seen, value, arraySig)) return;
     for (let i = 0; i < value.length; i += 1) {
       walkForLeaks(value[i], `${pathPrefix}[${i}]`, seen, leaks, context);
     }
@@ -176,10 +215,22 @@ function walkForLeaks(
 
   const activeGames = collectObjectGames(value, context.activeGames);
   const inDaily = context.inDaily || isDailyBoardOrCatalogObject(value);
+  const inUnrevealedDailyCell =
+    context.inUnrevealedDailyCell ||
+    (value.revealed === false &&
+      (inDaily || typeof value.callsign === "string"));
   const inRoundOrVerify =
     context.inRoundOrVerify || isRoundOrVerifyObject(value);
-  const trialStepObj = isActiveTrialStepObject(value);
-  const inTrialSpoilerZone = trialStepObj || context.inTrialLines;
+  const inTrialStep = context.inTrialStep || isActiveTrialStepObject(value);
+
+  const objectSig = contextSignature(
+    activeGames,
+    inDaily,
+    inUnrevealedDailyCell,
+    inRoundOrVerify,
+    inTrialStep,
+  );
+  if (!markVisited(seen, value, objectSig)) return;
 
   for (const [key, nested] of Object.entries(value)) {
     const fieldPath = pathPrefix ? `${pathPrefix}.${key}` : key;
@@ -210,6 +261,10 @@ function walkForLeaks(
       leaks.push(fieldPath);
       continue;
     }
+    if (inUnrevealedDailyCell && (key === "identity" || key === "clue")) {
+      leaks.push(fieldPath);
+      continue;
+    }
     if (
       (inRoundOrVerify || activeGames.has("word-grid")) &&
       (key === "insight" || key === "explanation")
@@ -218,7 +273,7 @@ function walkForLeaks(
       continue;
     }
     if (
-      inTrialSpoilerZone &&
+      inTrialStep &&
       (key === "trapTag" ||
         key === "note" ||
         key === "sourceTitle" ||
@@ -234,12 +289,13 @@ function walkForLeaks(
     const childContext: LeakContext = {
       activeGames: childGames,
       inDaily: inDaily || key === "daily",
+      inUnrevealedDailyCell,
       inRoundOrVerify:
         inRoundOrVerify ||
         key === "rounds" ||
         key === "round" ||
         key === "result",
-      inTrialLines: context.inTrialLines || (trialStepObj && key === "lines"),
+      inTrialStep,
     };
 
     walkForLeaks(nested, fieldPath, seen, leaks, childContext);
@@ -252,7 +308,13 @@ function walkForLeaks(
  */
 export function findLeakedSecretFieldPaths(payload: unknown): string[] {
   const leaks: string[] = [];
-  walkForLeaks(payload, "", new WeakSet<object>(), leaks, ROOT_CONTEXT);
+  walkForLeaks(
+    payload,
+    "",
+    new WeakMap<object, Set<string>>(),
+    leaks,
+    ROOT_CONTEXT,
+  );
   return leaks;
 }
 
