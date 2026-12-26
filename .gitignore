@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Coverage & TypeScript build cache
+coverage/
+*.tsbuildinfo
+
+# Secrets — never commit .env files or private keys
+.env*
+!.env.example
+*.pem
+*.key
+
+# Release archives (built in CI / scripts/pack-mcpb.mjs)
+*.mcpb
+*.tgz
+
+# OS & logs
+.DS_Store
+npm-debug.log*

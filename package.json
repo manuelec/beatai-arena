@@ -1,0 +1,46 @@
+{
+  "name": "beatai-arena",
+  "version": "0.1.0",
+  "description": "Play BeatAI Humans-vs-AI logic & deduction games natively inside Claude, ChatGPT, Antigravity, Gemini CLI, VS Code, Cursor, or your terminal.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://beat-ai.xyz",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manuelec/beatai-arena.git"
+  },
+  "bugs": {
+    "url": "https://github.com/manuelec/beatai-arena/issues"
+  },
+  "keywords": [
+    "beatai",
+    "mcp",
+    "mcp-apps",
+    "games",
+    "logic-puzzles",
+    "deduction",
+    "cli",
+    "tui",
+    "claude",
+    "openai",
+    "gemini",
+    "antigravity"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "audit:hygiene": "node scripts/audit-hygiene.ts",
+    "audit:sentinel": "node scripts/audit-sentinel.ts --rolling 30",
+    "format:check": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3"
+  }
+}
