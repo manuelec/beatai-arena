@@ -1,0 +1,27 @@
+name: Idea or puzzle suggestion
+description: Suggest a new original MIT practice puzzle, host integration, or improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+      description: Keep it simple — what problem does it solve or why would it be fun to play?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Original MIT practice puzzle
+        - New AI host / plugin manifest
+        - Terminal TUI (beatai-play)
+        - MCP tool / UI
+        - Documentation / translation
+        - Other
+  - type: textarea
+    id: notes
+    attributes:
+      label: Extra context
+      description: Optional links, examples, or draft copy (please avoid pasting unreviewed boilerplate).

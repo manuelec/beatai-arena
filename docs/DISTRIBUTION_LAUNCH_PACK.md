@@ -77,7 +77,7 @@ mcp-publisher publish
 
 - **Manifest:** [`.antigravity-plugin/plugin.json`](../.antigravity-plugin/plugin.json)
 - **MCP Config:** [`.antigravity-plugin/mcp_config.json`](../.antigravity-plugin/mcp_config.json)
-- **Anti-Spoiler Rules:** [`.antigravity-plugin/rules/anti-spoiler.md`](../.antigravity-plugin/rules/anti-spoiler.md)
+- **Anti-Spoiler Rules:** [`.antigravity-plugin/rules/beatai-anti-spoiler.md`](../.antigravity-plugin/rules/beatai-anti-spoiler.md)
 - **Capabilities:** Exposes all 10 MCP tools (`beatai_*`), 3 interactive prompts (`daily-sprint`, `weekly-warmup`, `beat-your-ai`), and 4-locale rules resources (`beatai://rules/{it,en,fr,es}`).
 
 ---
@@ -132,7 +132,7 @@ mcp-publisher publish
 - **First Comment (Draft):**
   > Humans used to build the trap. Now AI does.
   >
-  > We built BeatAI (https://beat-ai.xyz) as a weekly Humans-vs-AI logic & tactics arena and open Zero-PII longitudinal benchmark in IT/EN/FR/ES. Today marks Season 1 (Round 01), and we're open-sourcing the zero-dependency TypeScript engines, offline practice packs, terminal TUI (`npx beatai-play`), and universal MCP Apps server (`https://beat-ai.xyz/api/mcp`).
+  > We built BeatAI (https://beat-ai.xyz) as a weekly Humans-vs-AI logic & tactics arena and open Zero-PII longitudinal benchmark in IT/EN/FR/ES. Today marks Season 1 (Round 01), and we're open-sourcing the zero-dependency TypeScript engines, offline practice packs, terminal TUI (`node dist/play.mjs`), and universal MCP Apps server (`https://beat-ai.xyz/api/mcp`).
   >
   > Highlights for engineers:
   >

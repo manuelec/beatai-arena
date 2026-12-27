@@ -2,32 +2,34 @@
 
 ## Supported Versions
 
-Security fixes apply to the `main` branch and the latest published `v0.x` or `v1.x` release tag.
+Security fixes apply to `main` and the latest published release tag (`v0.x` or `v1.x`).
 
-## Privacy and Zero-PII Model
+## Privacy & Zero-PII Model
 
-- BeatAI Arena requires no accounts, emails, tracking cookies, or third-party analytics.
-- All deterministic game engines (`src/engines/`) and offline practice packs (`src/practice/`) execute locally with zero network calls and zero API keys.
-- Live requests to `https://beat-ai.xyz/api/arena/*` through `src/bridge/` are strictly read-only: public puzzle catalog, Zero-PII aggregate scoreboard, and read-only answer verification.
-- Official ranked Season 1 attempts stay web-only on `https://beat-ai.xyz/gioca/*`. This repository never writes to the ranked database and never reads or requires `SUPABASE_SECRET_KEY`.
+- No accounts, emails, tracking cookies, telemetry, or third-party analytics.
+- All game engines (`src/engines/`) and offline practice packs (`src/practice/`) run locally with zero network calls and zero API keys.
+- Live requests to `https://beat-ai.xyz/api/arena/*` via `src/bridge/` are strictly read-only: public puzzle catalog, aggregate Zero-PII scoreboard, and read-only answer verification.
+- Official ranked games stay web-only on `https://beat-ai.xyz/gioca/*`. This repository never writes to any ranked database and never needs or reads `SUPABASE_SECRET_KEY`.
 
-## Anti-Spoiler Isolation and Zero-Leak Guarantees
+## Anti-Spoiler & Transport Safeguards
 
-- Public board snapshots, catalog responses, practice projections, and MCP payloads strip all private solution and grading metadata (`solution`, `answer`, `answerHash`, `groupHash`, `verdictHash`, `flawedStepHash`, `flawedStepIndex`, `correctTrapChoice`, `referencePlacement`, unrevealed daily `identities` and `clues`, and unrevealed trial `isLie`, `verdictLine`, `trapTag`, `note`, `sourceTitle`, and `sourceUrl`).
-- Interactive move, hint, and verification MCP tools declare `_meta.ui.visibility: ["app"]` so the host language model cannot inspect human moves or unrevealed state.
-- Stateless session (`bms1`) and Head-to-Head Sparring commitment (`bsc1`) tokens are signed with domain-separated `HMAC-SHA256`, verified in constant time via `crypto.timingSafeEqual`, and bounded by expiry timestamps.
-- Every live HTTP response received by `src/bridge/` passes a recursive zero-leak guard before reaching callers; any response containing forbidden solution fields is discarded and triggers silent offline fallback.
+- Public snapshots, catalog responses, practice projections, and MCP payloads strip private grading metadata (`solution`, `answer`, `answerHash`, `groupHash`, `verdictHash`, `flawedStepHash`, `flawedStepIndex`, `correctTrapChoice`, `referencePlacement`, unrevealed daily `identities` and `clues`, and unrevealed trial `isLie`, `verdictLine`, `trapTag`, `note`, `sourceTitle`, and `sourceUrl`).
+- Interactive move, hint, and verification MCP tools declare `_meta.ui.visibility: ["app"]` so the host model does not see human moves or hidden board state.
+- Stateless session tokens (`bms1`) and human commitment tokens (`bsc1`) use domain-separated `HMAC-SHA256`, constant-time verification (`crypto.timingSafeEqual`), strict field allowlists, and expiry bounds.
+- Every live HTTP response received by `src/bridge/` passes a recursive zero-leak guard; unexpected solution fields cause the response to be discarded and trigger offline fallback.
+- The local HTTP server (`beatai-arena --http`) validates `Origin` (DNS-rebinding protection), caps request bodies at 32 KiB, and applies an in-memory burst rate limit. Error messages never echo raw untrusted input.
 
-## Supply Chain and Secret Hygiene
+## Supply Chain & Secret Hygiene
 
-- Runtime dependencies are locked to empty (`"dependencies": {}`).
-- `.env*` files (outside empty templates) and private key files (`*.pem`, `*.key`) are gitignored and rejected by `npm run audit:hygiene`.
-- Secret literal patterns are scanned automatically across source, script, test, and configuration files.
+- Runtime dependencies stay empty (`"dependencies": {}`).
+- `.env*` files (except empty templates) and private keys (`*.pem`, `*.key`) are gitignored and rejected by `npm run audit:hygiene`.
+- `audit-hygiene.ts` scans source, scripts, tests, and config files for common secret patterns before merge.
+- GitHub Actions workflows use pinned `@v7` actions, least-privilege `permissions: contents: read` by default, concurrency limits, and explicit timeouts.
 
 ## Reporting a Vulnerability
 
-Report security bugs, token-forgery flaws, or spoiler leaks privately via GitHub Security Advisories:
+Please report security bugs, token-forgery flaws, or spoiler leaks privately via GitHub Security Advisories:
 
 - https://github.com/manuelec/beatai-arena/security/advisories/new
 
-Please do not open public issues for unpatched vulnerabilities. Maintainers target an initial response within 72 hours.
+Please include reproduction steps (a redacted JSON-RPC payload or `--stdin` transcript helps a lot). Do not open public issues for unpatched vulnerabilities. Maintainers aim to send an initial response within 72 hours.
