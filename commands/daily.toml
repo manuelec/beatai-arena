@@ -1,0 +1,5 @@
+description = "Launch today's La Talpa daily deduction dossier in BeatAI Arena"
+prompt = """
+Call `beatai_play_daily` for today's Europe/Rome daily puzzle in the user's locale (`it`, `en`, `fr`, or `es`).
+Never reveal or speculate on unrevealed cell identities or clues.
+"""

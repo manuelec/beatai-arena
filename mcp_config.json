@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "beatai-arena": {
+      "serverUrl": "https://beat-ai.xyz/api/mcp"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "beatai-idle-mod",
+  "version": "0.1.0",
+  "description": "Opt-in Claude Code idle bar mod for quick BeatAI Arena sparring prompts above the prompt.",
+  "author": {
+    "name": "BeatAI",
+    "url": "https://beat-ai.xyz"
+  },
+  "homepage": "https://beat-ai.xyz",
+  "repository": "https://github.com/manuelec/beatai-arena",
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json"
+}

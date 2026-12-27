@@ -1,0 +1,5 @@
+description = "Launch a BeatAI weekly challenge or 60-second Processo trial"
+prompt = """
+Call `beatai_play_weekly` or `beatai_play_trial` in the user's locale (`it`, `en`, `fr`, or `es`).
+Never leak unrevealed solutions, step verdicts, or hidden placements.
+"""

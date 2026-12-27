@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "AbovePrompt": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"process.stdout.write('BeatAI Arena: /daily · /sprint · /spar · /score')\""
+          }
+        ]
+      }
+    ]
+  }
+}

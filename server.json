@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.manuelec/beatai-arena",
+  "title": "BeatAI Arena",
+  "description": "Free Humans-vs-AI logic & deduction challenges natively inside AI assistants (MCP Apps).",
+  "version": "0.1.0",
+  "websiteUrl": "https://beat-ai.xyz",
+  "repository": {
+    "url": "https://github.com/manuelec/beatai-arena",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://beat-ai.xyz/icon.svg",
+      "mimeType": "image/svg+xml"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://beat-ai.xyz/api/mcp"
+    }
+  ]
+}

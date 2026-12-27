@@ -1,0 +1,16 @@
+{
+  "name": "beatai-arena",
+  "version": "0.1.0",
+  "description": "Play BeatAI Humans-vs-AI logic & deduction challenges natively inside OpenAI Codex via MCP Apps.",
+  "author": {
+    "name": "BeatAI",
+    "url": "https://beat-ai.xyz"
+  },
+  "homepage": "https://beat-ai.xyz",
+  "repository": "https://github.com/manuelec/beatai-arena",
+  "license": "MIT",
+  "logo": "./assets/logo.svg",
+  "hooks": {},
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/"
+}

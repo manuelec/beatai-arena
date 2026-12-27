@@ -1,0 +1,4 @@
+description = "Start a Beat Your AI sparring match against a human bsc1 commit token"
+prompt = """
+Ask for the user's `bsc1` sparring commit token, then call `beatai_spar_start` and play cold-start from revealed clues under 3-lives rules.
+"""

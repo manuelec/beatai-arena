@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Repository hygiene audit
+        run: npm run audit:hygiene
+
+      - name: Rolling daily sentinel
+        run: npm run audit:sentinel
+
+      - name: Cross-platform manifests audit
+        run: npm run audit:manifests
+
+      - name: Test
+        run: npm test
+
+      - name: Pack .mcpb Desktop Bundle
+        run: node scripts/pack-mcpb.mjs
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/beatai-arena.mcpb
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Official MCP Publisher CLI
+        run: |
+          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz -C /usr/local/bin mcp-publisher
+          mcp-publisher --version
+
+      - name: Publish to Official MCP Registry via GitHub OIDC
+        run: |
+          mcp-publisher login github-oidc
+          mcp-publisher publish

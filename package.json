@@ -4,6 +4,11 @@
   "description": "Play BeatAI Humans-vs-AI logic & deduction games natively inside Claude, ChatGPT, Antigravity, Gemini CLI, VS Code, Cursor, or your terminal.",
   "license": "MIT",
   "type": "module",
+  "main": "dist/cli.mjs",
+  "bin": {
+    "beatai-arena": "dist/cli.mjs",
+    "beatai-play": "dist/play.mjs"
+  },
   "homepage": "https://beat-ai.xyz",
   "repository": {
     "type": "git",
@@ -30,10 +35,13 @@
     "node": ">=22.0.0"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "audit:hygiene": "node scripts/audit-hygiene.ts",
     "audit:sentinel": "node scripts/audit-sentinel.ts --rolling 30",
+    "audit:manifests": "node scripts/audit-manifests.ts",
+    "audit:live-sync": "node scripts/audit-live-sync.ts",
     "format:check": "prettier --check .",
     "format": "prettier --write ."
   },

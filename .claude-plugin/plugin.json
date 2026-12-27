@@ -1,0 +1,21 @@
+{
+  "name": "beatai-arena",
+  "version": "0.1.0",
+  "description": "Play BeatAI Humans-vs-AI logic & deduction challenges (La Talpa, Processo, 7 weekly games) inside Claude Code with zero-trust isolation.",
+  "author": {
+    "name": "BeatAI",
+    "url": "https://beat-ai.xyz"
+  },
+  "homepage": "https://beat-ai.xyz",
+  "repository": "https://github.com/manuelec/beatai-arena",
+  "license": "MIT",
+  "keywords": ["beatai", "mcp", "mcp-apps", "puzzle", "deduction", "sparring"],
+  "logo": "./assets/logo.svg",
+  "mcpServers": "./.mcp.json",
+  "commands": [
+    "./commands/daily.md",
+    "./commands/sprint.md",
+    "./commands/spar.md",
+    "./commands/score.md"
+  ]
+}

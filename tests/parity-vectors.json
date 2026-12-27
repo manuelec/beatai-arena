@@ -43,6 +43,29 @@
           "scopeLabel": "COL B",
           "scopeCells": [1, 4, 7, 10]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 7,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Tra Nia e Luna: 0 Talpe",
+          "fullText": "Tra Nia (B1) e Luna (B3) non c'è nessuna Talpa.",
+          "scopeLabel": "TRA NIA·LUNA",
+          "scopeCells": [4]
+        },
+        {
+          "cellIndex": 11,
+          "callsign": "Cleo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col B: più Agenti",
+          "fullText": "Nella Colonna B ci sono più Agenti che Talpe (almeno 3 su 4).",
+          "scopeLabel": "COL B",
+          "scopeCells": [1, 4, 7, 10]
+        }
       ]
     },
     {
@@ -65,6 +88,29 @@
       "synergyStepCount": 0,
       "allClueStatementsSha256": "69dd2146e2294184acf2ca59ce2c815df59c1744ffe4c89bba5a52fa3ce172c8",
       "initialPublicClues": [
+        {
+          "cellIndex": 7,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Between Nia & Luna: 0 Moles",
+          "fullText": "Between Nia (B1) and Luna (B3), there are 0 Moles.",
+          "scopeLabel": "NIA·LUNA",
+          "scopeCells": [4]
+        },
+        {
+          "cellIndex": 11,
+          "callsign": "Cleo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col B: mostly Agents",
+          "fullText": "Column B has more Agents than Moles (at least 3 of 4).",
+          "scopeLabel": "COL B",
+          "scopeCells": [1, 4, 7, 10]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 7,
           "callsign": "Luna",
@@ -127,6 +173,29 @@
           "scopeLabel": "COL B",
           "scopeCells": [1, 4, 7, 10]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 7,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Entre Nia et Luna : 0 Taupe",
+          "fullText": "Entre Nia (B1) et Luna (B3), il y a exactement 0 Taupe.",
+          "scopeLabel": "NIA·LUNA",
+          "scopeCells": [4]
+        },
+        {
+          "cellIndex": 11,
+          "callsign": "Cleo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col B : majorité d'Agents",
+          "fullText": "Dans la colonne B, il y a plus d'Agents que de Taupes (au moins 3 sur 4).",
+          "scopeLabel": "COL B",
+          "scopeCells": [1, 4, 7, 10]
+        }
       ]
     },
     {
@@ -149,6 +218,29 @@
       "synergyStepCount": 0,
       "allClueStatementsSha256": "d619ec4400f50283113d54517c4bf646c3e9e8224fd67da9126069a7c3791463",
       "initialPublicClues": [
+        {
+          "cellIndex": 7,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Entre Nia y Luna: 0 Topos",
+          "fullText": "Entre Nia (B1) y Luna (B3) hay exactamente 0 Topos.",
+          "scopeLabel": "NIA·LUNA",
+          "scopeCells": [4]
+        },
+        {
+          "cellIndex": 11,
+          "callsign": "Cleo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col B: más Agentes",
+          "fullText": "En la columna B hay más Agentes que Topos (al menos 3 de 4).",
+          "scopeLabel": "COL B",
+          "scopeCells": [1, 4, 7, 10]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 7,
           "callsign": "Luna",
@@ -211,6 +303,29 @@
           "scopeLabel": "TRA LEO·NIA",
           "scopeCells": [8]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Kai",
+          "identity": "mole",
+          "kind": "pair_relation",
+          "shortText": "Sara e Eva: opposti",
+          "fullText": "Sara (A1) e Eva (B2) sono su fronti opposti (un Agente e una Talpa).",
+          "scopeLabel": "SARA · EVA",
+          "scopeCells": [0, 5]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Leo",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Tra Leo e Nia: 1 Talpa",
+          "fullText": "Tra Leo (A2) e Nia (A4) c'è esattamente 1 Talpa.",
+          "scopeLabel": "TRA LEO·NIA",
+          "scopeCells": [8]
+        }
       ]
     },
     {
@@ -233,6 +348,29 @@
       "synergyStepCount": 1,
       "allClueStatementsSha256": "f5f54ca99245308690ba7b52456965c8451c42e24a274b428a314d6bf26fab69",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Kai",
+          "identity": "mole",
+          "kind": "pair_relation",
+          "shortText": "Sara & Eva: opposites",
+          "fullText": "Sara (A1) and Eva (B2) are on opposite sides (one Agent and one Mole).",
+          "scopeLabel": "SARA · EVA",
+          "scopeCells": [0, 5]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Leo",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Between Leo & Nia: 1 Mole",
+          "fullText": "Between Leo (A2) and Nia (A4), there is exactly 1 Mole.",
+          "scopeLabel": "LEO·NIA",
+          "scopeCells": [8]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Kai",
@@ -295,6 +433,29 @@
           "scopeLabel": "LEO·NIA",
           "scopeCells": [8]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Kai",
+          "identity": "mole",
+          "kind": "pair_relation",
+          "shortText": "Sara et Eva : opposés",
+          "fullText": "Sara (A1) et Eva (B2) sont dans des camps opposés (un Agent et une Taupe).",
+          "scopeLabel": "SARA · EVA",
+          "scopeCells": [0, 5]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Leo",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Entre Leo et Nia : 1 Taupe",
+          "fullText": "Entre Leo (A2) et Nia (A4), il y a exactement 1 Taupe.",
+          "scopeLabel": "LEO·NIA",
+          "scopeCells": [8]
+        }
       ]
     },
     {
@@ -317,6 +478,29 @@
       "synergyStepCount": 1,
       "allClueStatementsSha256": "19558c2a4181261d695efdb75691ed688a0c2837f4d68d08be08d70ea917f2c9",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Kai",
+          "identity": "mole",
+          "kind": "pair_relation",
+          "shortText": "Sara y Eva: opuestos",
+          "fullText": "Sara (A1) y Eva (B2) están en bandos opuestos (un Agente y un Topo).",
+          "scopeLabel": "SARA · EVA",
+          "scopeCells": [0, 5]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Leo",
+          "identity": "agent",
+          "kind": "between_exact",
+          "shortText": "Entre Leo y Nia: 1 Topo",
+          "fullText": "Entre Leo (A2) y Nia (A4) hay exactamente 1 Topo.",
+          "scopeLabel": "LEO·NIA",
+          "scopeCells": [8]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Kai",
@@ -379,6 +563,29 @@
           "scopeLabel": "AXEL · SAM",
           "scopeCells": [1, 3]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Axel",
+          "identity": "mole",
+          "kind": "row_exact",
+          "shortText": "Riga 1: 2 Talpe",
+          "fullText": "Nella Riga 1 ci sono esattamente 2 Talpe.",
+          "scopeLabel": "RIGA 1",
+          "scopeCells": [0, 1, 2]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Axel e Sam: alleati",
+          "fullText": "Axel (B1) e Sam (A2) stanno dalla stessa parte (entrambi Agenti oppure entrambe Talpe).",
+          "scopeLabel": "AXEL · SAM",
+          "scopeCells": [1, 3]
+        }
       ]
     },
     {
@@ -401,6 +608,29 @@
       "synergyStepCount": 3,
       "allClueStatementsSha256": "2c7f672fd1518f7236e5a98129dd0cbf9a20e3ccafd1ea8501dd8d8fc6a5cf30",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Axel",
+          "identity": "mole",
+          "kind": "row_exact",
+          "shortText": "Row 1: 2 Moles",
+          "fullText": "Row 1 has exactly 2 Moles.",
+          "scopeLabel": "ROW 1",
+          "scopeCells": [0, 1, 2]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Axel & Sam: allies",
+          "fullText": "Axel (B1) and Sam (A2) are on the same side (both Agents or both Moles).",
+          "scopeLabel": "AXEL · SAM",
+          "scopeCells": [1, 3]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Axel",
@@ -463,6 +693,29 @@
           "scopeLabel": "AXEL · SAM",
           "scopeCells": [1, 3]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Axel",
+          "identity": "mole",
+          "kind": "row_exact",
+          "shortText": "Ligne 1 : 2 Taupes",
+          "fullText": "La ligne 1 compte exactement 2 Taupes.",
+          "scopeLabel": "LIGNE 1",
+          "scopeCells": [0, 1, 2]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Axel et Sam : alliés",
+          "fullText": "Axel (B1) et Sam (A2) sont dans le même camp (deux Agents ou deux Taupes).",
+          "scopeLabel": "AXEL · SAM",
+          "scopeCells": [1, 3]
+        }
       ]
     },
     {
@@ -485,6 +738,29 @@
       "synergyStepCount": 3,
       "allClueStatementsSha256": "3f9c3c041638133def9eaa8417c8b5b2eb1cbbc269e7144422a59f9e3265f73d",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Axel",
+          "identity": "mole",
+          "kind": "row_exact",
+          "shortText": "Fila 1: 2 Topos",
+          "fullText": "En la fila 1 hay exactamente 2 Topos.",
+          "scopeLabel": "FILA 1",
+          "scopeCells": [0, 1, 2]
+        },
+        {
+          "cellIndex": 4,
+          "callsign": "Luna",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Axel y Sam: aliados",
+          "fullText": "Axel (B1) y Sam (A2) están en el mismo bando (ambos Agentes o ambos Topos).",
+          "scopeLabel": "AXEL · SAM",
+          "scopeCells": [1, 3]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Axel",
@@ -547,6 +823,29 @@
           "scopeLabel": "COL C",
           "scopeCells": [2, 5, 8, 11]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Eva",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Nico e Leo: opposti",
+          "fullText": "Nico (A1) e Leo (C1) sono su fronti opposti (un Agente e una Talpa).",
+          "scopeLabel": "NICO · LEO",
+          "scopeCells": [0, 2]
+        },
+        {
+          "cellIndex": 2,
+          "callsign": "Leo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col C: più Talpe",
+          "fullText": "Nella Colonna C ci sono più Talpe che Agenti (almeno 3 su 4).",
+          "scopeLabel": "COL C",
+          "scopeCells": [2, 5, 8, 11]
+        }
       ]
     },
     {
@@ -569,6 +868,29 @@
       "synergyStepCount": 0,
       "allClueStatementsSha256": "5d474a7209cac51f77f370f352fa4ddb49d80dd1092d50eecc0b669e061110a5",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Eva",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Nico & Leo: opposites",
+          "fullText": "Nico (A1) and Leo (C1) are on opposite sides (one Agent and one Mole).",
+          "scopeLabel": "NICO · LEO",
+          "scopeCells": [0, 2]
+        },
+        {
+          "cellIndex": 2,
+          "callsign": "Leo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col C: mostly Moles",
+          "fullText": "Column C has more Moles than Agents (at least 3 of 4).",
+          "scopeLabel": "COL C",
+          "scopeCells": [2, 5, 8, 11]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Eva",
@@ -631,6 +953,29 @@
           "scopeLabel": "COL C",
           "scopeCells": [2, 5, 8, 11]
         }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Eva",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Nico et Leo : opposés",
+          "fullText": "Nico (A1) et Leo (C1) sont dans des camps opposés (un Agent et une Taupe).",
+          "scopeLabel": "NICO · LEO",
+          "scopeCells": [0, 2]
+        },
+        {
+          "cellIndex": 2,
+          "callsign": "Leo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col C : majorité de Taupes",
+          "fullText": "Dans la colonne C, il y a plus de Taupes que d'Agents (au moins 3 sur 4).",
+          "scopeLabel": "COL C",
+          "scopeCells": [2, 5, 8, 11]
+        }
       ]
     },
     {
@@ -653,6 +998,29 @@
       "synergyStepCount": 0,
       "allClueStatementsSha256": "0d7728039cf48f78562583addb83814ed4119132a6ffaaeaccea083e75dd7944",
       "initialPublicClues": [
+        {
+          "cellIndex": 1,
+          "callsign": "Eva",
+          "identity": "agent",
+          "kind": "pair_relation",
+          "shortText": "Nico y Leo: opuestos",
+          "fullText": "Nico (A1) y Leo (C1) están en bandos opuestos (un Agente y un Topo).",
+          "scopeLabel": "NICO · LEO",
+          "scopeCells": [0, 2]
+        },
+        {
+          "cellIndex": 2,
+          "callsign": "Leo",
+          "identity": "mole",
+          "kind": "col_majority",
+          "shortText": "Col C: más Topos",
+          "fullText": "En la columna C hay más Topos que Agentes (al menos 3 de 4).",
+          "scopeLabel": "COL C",
+          "scopeCells": [2, 5, 8, 11]
+        }
+      ],
+      "publicClueCount": 2,
+      "publicClues": [
         {
           "cellIndex": 1,
           "callsign": "Eva",

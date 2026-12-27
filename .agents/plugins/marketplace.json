@@ -1,0 +1,15 @@
+{
+  "name": "beatai-arena-codex-marketplace",
+  "owner": {
+    "name": "BeatAI",
+    "url": "https://beat-ai.xyz"
+  },
+  "plugins": [
+    {
+      "name": "beatai-arena",
+      "source": ".",
+      "description": "Humans-vs-AI logic & deduction challenges (La Talpa, Processo, 7 weekly games) in IT/EN/FR/ES.",
+      "version": "0.1.0"
+    }
+  ]
+}

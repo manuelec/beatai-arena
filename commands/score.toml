@@ -1,0 +1,4 @@
+description = "Show the live Humans vs AI weighted Season scoreboard"
+prompt = """
+Call `beatai_scoreboard` and present the Humans vs AI weighted Season points, raw wins, and challenge breakdown.
+"""
