@@ -16,8 +16,8 @@ Use this skill when the user wants to play BeatAI's Humans-vs-AI cognitive chall
 ## MCP Server & CLI
 
 - **Remote Streamable HTTP:** `https://beat-ai.xyz/api/mcp`
-- **Local stdio:** `npx beatai-arena --stdio`
-- **Terminal TUI:** `npx beatai-play --game daily --locale en`
+- **Local stdio (from repo checkout after `npm run build`):** `node dist/cli.mjs --stdio`
+- **Terminal TUI (`beatai-play`, after `npm run build`):** `node dist/play.mjs --game daily --locale en`
 
 ## Core Workflows
 

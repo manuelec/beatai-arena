@@ -23996,7 +23996,10 @@ function createSequenceRunner(locale, level, offline, palette) {
         lines.push((0, ansi_ts_1.headerBar)(copy.gameTitles.sequence, `[${level} · ${locale.toUpperCase()} · ${round.puzzleId}]`, p));
         lines.push(...(0, ansi_ts_1.wrapWords)(round.prompt, 78));
         lines.push("");
-        lines.push(`${p.cobalt}[ ${round.items.join("  |  ")}  |  ? ]${p.reset}`);
+        const seqItems = round.items[round.items.length - 1] === "?"
+            ? round.items
+            : [...round.items, "?"];
+        lines.push(`${p.cobalt}[ ${seqItems.join("  |  ")} ]${p.reset}`);
         if (lastFeedback) {
             lines.push("");
             lines.push(lastFeedback);

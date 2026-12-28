@@ -43,7 +43,11 @@ export function createSequenceRunner(
     );
     lines.push(...wrapWords(round!.prompt, 78));
     lines.push("");
-    lines.push(`${p.cobalt}[ ${round!.items.join("  |  ")}  |  ? ]${p.reset}`);
+    const seqItems =
+      round!.items[round!.items.length - 1] === "?"
+        ? round!.items
+        : [...round!.items, "?"];
+    lines.push(`${p.cobalt}[ ${seqItems.join("  |  ")} ]${p.reset}`);
     if (lastFeedback) {
       lines.push("");
       lines.push(lastFeedback);

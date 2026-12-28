@@ -51,7 +51,7 @@ node dist/play.mjs --game firewall --level intermediate
 
 Supported `--game` values: `daily`, `trial`, `sequence`, `connections`, `reasoning` (`ai-reasoning-error`), `circuit`, `sudoku`, `word-grid`, `firewall`.
 
-Pass `--stdin` for line-by-line input (handy for scripts and tests), or `--no-color` if you prefer plain text. The terminal UI uses an `80×24` layout designed for side-by-side panes while something compiles next to it.
+Pass `--stdin` for line-by-line input (handy for scripts and tests), or set `NO_COLOR=1` if you prefer plain text. The terminal UI uses an `80×24` layout designed for side-by-side panes while something compiles next to it.
 
 To run the MCP server locally over `stdio` or HTTP:
 

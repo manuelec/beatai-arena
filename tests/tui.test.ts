@@ -216,6 +216,10 @@ test("tui: all 9 games render in --stdin mode across 4 locales within 80 cols an
     );
     assert.ok(!res.stdout.includes("referencePlacement"));
     assert.ok(!res.stdout.includes("verdictLine"));
+    assert.ok(
+      !res.stdout.includes("?  |  ?"),
+      `Duplicate '?' placeholder in ${g.args.join(" ")}`,
+    );
     assertAllLinesFit80(res.stdout, g.args.join(" "));
   }
 });
