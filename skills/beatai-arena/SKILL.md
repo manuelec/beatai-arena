@@ -6,7 +6,7 @@ compatibility: Node.js >= 22 or Streamable HTTP MCP client (https://beat-ai.xyz/
 metadata:
   author: BeatAI
   homepage: https://beat-ai.xyz
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # BeatAI Arena Skill

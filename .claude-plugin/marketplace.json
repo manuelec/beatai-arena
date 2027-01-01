@@ -6,20 +6,20 @@
   },
   "metadata": {
     "description": "Official BeatAI Arena plugins for Claude Code: zero-trust Arena core and opt-in idle mod.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
       "name": "beatai-arena",
       "source": ".",
       "description": "Play BeatAI Humans-vs-AI logic & deduction challenges natively via MCP Apps.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
       "name": "beatai-idle-mod",
       "source": "./plugins/beatai-idle-mod",
       "description": "Optional Claude Code AbovePrompt idle sparring bar for BeatAI Arena.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ]
 }

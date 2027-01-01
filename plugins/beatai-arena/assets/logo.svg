@@ -1,0 +1,9 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>BeatAI Arena</title>
+  <rect width="1024" height="1024" rx="224" fill="#121317" />
+  <g id="monogram">
+    <path id="upper-ribbon" fill="#FFFFFF" fill-rule="evenodd" d="M197 160H611C724 160 807 230 807 325C807 347 803 367 794 384L197 578ZM353 279V443L584 407C619 402 640 381 640 348C640 304 609 279 551 279Z" />
+    <path id="lower-ribbon" fill="#FFFFFF" d="M194 770L428 623V761H601C657 761 690 732 690 686C690 641 660 615 606 615H445L611 507H642C761 507 843 577 843 684C843 793 757 871 630 871H151Z" />
+    <path id="cobalt-wedge" fill="#2E96FF" d="M197 600L782 401L197 733Z" />
+  </g>
+</svg>

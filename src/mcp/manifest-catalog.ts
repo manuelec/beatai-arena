@@ -11,6 +11,7 @@ import {
   type McpResourceDefinition,
   type McpToolDefinition,
 } from "./protocol-types.ts";
+import { TOOL_OUTPUT_SCHEMAS } from "./tool-output-schemas.ts";
 
 const VALID_PROMPT_GAMES = new Set<string>(PLAY_GAMES);
 const VALID_PROMPT_LEVELS = new Set<string>(PUZZLE_LEVELS);
@@ -18,12 +19,13 @@ const COMMIT_TOKEN_RE = /^[a-zA-Z0-9_.-]{1,512}$/;
 
 /**
  * Deterministic alphabetically sorted catalog of all 10 BeatAI Arena MCP tools.
+ * Must stay in exact parity with `beatai-arena/src/mcp/manifest-catalog.ts`.
  */
 export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_app_daily_hint",
     description:
-      "App-only hint spotlight for La Talpa (highlights synergistic clue cards without revealing the hidden cell identity).",
+      "Stateless read-only app-only hint tool for La Talpa (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI when a player asks for the next logical step. Inputs: signed bms1 sessionToken. Returns targetCell, synergistic hintClueCells, localized message, updated hintsUsed, and refreshed sessionToken without revealing hidden identities.",
     inputSchema: {
       type: "object",
       properties: {
@@ -36,6 +38,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["sessionToken"],
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_app_daily_hint,
     annotations: {
       title: "Daily Dossier Clue Hint",
       readOnlyHint: true,
@@ -50,7 +53,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_app_daily_move",
     description:
-      "App-only deduction move submission for La Talpa enforcing 3-lives pure-deduction rules and minting a spoiler-free sparring commitment token upon completion.",
+      "Stateless read-only app-only move verifier for La Talpa (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI to evaluate a player deduction under 3-lives pure-deduction rules. Inputs: signed bms1 sessionToken, cellIndex (0..15), and guess ('agent' or 'mole'). Returns updated board, outcome, livesRemaining, refreshed sessionToken, and signed bsc1 sparringCommitToken on completion.",
     inputSchema: {
       type: "object",
       properties: {
@@ -61,6 +64,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["sessionToken", "cellIndex", "guess"],
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_app_daily_move,
     annotations: {
       title: "Submit Daily Deduction Move",
       readOnlyHint: true,
@@ -75,7 +79,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_app_weekly_action",
     description:
-      "App-only move/answer verifier for Processo trials and all 7 BeatAI weekly challenges (strictly read-only, zero DB writes).",
+      "Stateless read-only app-only move verifier for Processo trials and all 7 BeatAI weekly challenges (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI to check a single player action or answer. Inputs: signed bms1 sessionToken, action enum, and action payload object. Returns ok, status, feedback, updated state, refreshed sessionToken, and optional shareCard.",
     inputSchema: {
       type: "object",
       properties: {
@@ -114,6 +118,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["sessionToken", "action", "payload"],
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_app_weekly_action,
     annotations: {
       title: "Submit Weekly or Trial Action",
       readOnlyHint: true,
@@ -128,7 +133,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_catalog",
     description:
-      "Lists today's Europe/Rome daily dossier, all 7 weekly Humans-vs-AI challenges, 3 Processo cases, and current Season status in IT/EN/FR/ES.",
+      "Stateless read-only catalog reader for BeatAI Arena (zero user data stored, no account linkage, zero DB writes). Use when a user asks what games are available today or wants to pick a challenge. Inputs: optional locale ('it', 'en', 'fr', 'es'; default 'it'). Returns today's Europe/Rome daily dossier, 7 weekly challenges, 3 Processo cases, Season status, and aggregate scoreboard.",
     inputSchema: {
       type: "object",
       properties: {
@@ -136,6 +141,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_catalog,
     annotations: {
       title: "BeatAI Arena Catalog",
       readOnlyHint: true,
@@ -150,7 +156,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_play_daily",
     description:
-      "Launches today's deterministic La Talpa daily deduction dossier (Mon-Fri 3x4, Sat 4x4 Network, Sun Double Agents) with interactive dark-first MCP Apps UI.",
+      "Stateless read-only launcher for today's deterministic La Talpa daily deduction dossier (zero user data stored, no account linkage, zero DB writes). Use when a user wants a quick logic break (Mon-Fri 3x4, Sat 4x4 Network, Sun Double Agents). Inputs: optional dateIso (YYYY-MM-DD), mode, and locale ('it', 'en', 'fr', 'es'). Returns spoiler-free public board, 3 lives, rulesSummary, and signed bms1 sessionToken with interactive MCP App UI.",
     inputSchema: {
       type: "object",
       properties: {
@@ -165,6 +171,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_play_daily,
     annotations: {
       title: "Play La Talpa (Daily Deduction)",
       readOnlyHint: true,
@@ -183,7 +190,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_play_trial",
     description:
-      "Launches a 5-step Processo AI interrogation trial case in IT/EN/FR/ES with zero-leak public step projection.",
+      "Stateless read-only launcher for a 5-step Processo AI interrogation trial case (zero user data stored, no account linkage, zero DB writes). Use when a user wants a 60-second real-vs-AI-fake challenge. Inputs: optional caseId and locale ('it', 'en', 'fr', 'es'). Returns case metadata, zero-leak first step, score/streak counters, and signed bms1 sessionToken with interactive MCP App UI.",
     inputSchema: {
       type: "object",
       properties: {
@@ -192,6 +199,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_play_trial,
     annotations: {
       title: "Play Processo (60s AI Interrogation)",
       readOnlyHint: true,
@@ -210,7 +218,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_play_weekly",
     description:
-      "Launches any of the 7 weekly BeatAI Humans-vs-AI challenges at base, intermediate, or advanced difficulty with spoiler-free public round data.",
+      "Stateless read-only launcher for all 7 weekly BeatAI Humans-vs-AI challenges (zero user data stored, no account linkage, zero DB writes). Use when a user chooses firewall-defense, circuit-path, ai-reasoning-error, word-grid, connections, sudoku, or sequence. Inputs: required game slug plus optional level ('base', 'intermediate', 'advanced') and locale. Returns spoiler-free public round data, stakePoints, timeLimitMs, and signed bms1 sessionToken.",
     inputSchema: {
       type: "object",
       properties: {
@@ -232,6 +240,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["game"],
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_play_weekly,
     annotations: {
       title: "Play Weekly BeatAI Challenge",
       readOnlyHint: true,
@@ -250,7 +259,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_scoreboard",
     description:
-      "Reads the public Zero-PII BeatAI Humans vs AI weighted Season scoreboard, per-game breakdown, and AI model aggregates.",
+      "Stateless read-only reader for the public Zero-PII BeatAI Humans vs AI scoreboard (zero user data stored, no account linkage, zero DB writes). Use when a user asks how Humans compare against AI this Season. Inputs: optional locale ('it', 'en', 'fr', 'es'). Returns weighted points, raw wins, per-game rows, AI model aggregates, and Season phase (falls back cleanly offline).",
     inputSchema: {
       type: "object",
       properties: {
@@ -258,6 +267,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_scoreboard,
     annotations: {
       title: "BeatAI Humans vs AI Scoreboard",
       readOnlyHint: true,
@@ -272,7 +282,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_spar_move",
     description:
-      "Submits an AI deduction move during Beat-Your-AI Sparring under strict 3-lives rules, returning an accuracy-only scorecard upon completion.",
+      "Stateless read-only move evaluator for Beat-Your-AI Sparring (zero user data stored, no account linkage, zero DB writes). Use after beatai_spar_start to submit each AI deduction strictly from revealed clues under 3-lives rules. Inputs: signed bms1 sessionToken plus cellIndex (0..15) and guess ('agent' or 'mole'). Returns outcome, livesRemaining, updated board, refreshed sessionToken, and accuracy-only sparringScorecard on completion.",
     inputSchema: {
       type: "object",
       properties: {
@@ -292,6 +302,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["sessionToken"],
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_spar_move,
     annotations: {
       title: "Submit Beat-Your-AI Sparring Move",
       readOnlyHint: true,
@@ -306,7 +317,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "beatai_spar_start",
     description:
-      "Starts a cold-start Beat-Your-AI Sparring run (optionally locked to a verified human bsc1 commitment token) under 3-lives pure-deduction rules.",
+      "Stateless read-only starter for a cold-start Beat-Your-AI Sparring run (zero user data stored, no account linkage, zero DB writes). Use when a human wants the AI to attempt the same La Talpa board head-to-head on deductive accuracy only. Inputs: optional signed bsc1 commitToken (or dateIso, mode, locale). Returns sparringId, initial public board, 3 lives, hasHumanBaseline flag, and signed bms1 sessionToken.",
     inputSchema: {
       type: "object",
       properties: {
@@ -321,6 +332,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    outputSchema: TOOL_OUTPUT_SCHEMAS.beatai_spar_start,
     annotations: {
       title: "Start Beat-Your-AI Sparring Run",
       readOnlyHint: true,

@@ -1,0 +1,34 @@
+{
+  "name": "beatai-arena",
+  "displayName": "BeatAI Arena",
+  "version": "0.1.1",
+  "description": "Play BeatAI Humans-vs-AI logic & deduction challenges (La Talpa, Processo, 7 weekly games) in IT/EN/FR/ES.",
+  "author": {
+    "name": "BeatAI",
+    "url": "https://beat-ai.xyz"
+  },
+  "homepage": "https://beat-ai.xyz/en",
+  "repository": "https://github.com/manuelec/beatai-arena",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://beat-ai.xyz/en/guida",
+  "supportUrl": "https://github.com/manuelec/beatai-arena/issues",
+  "privacyPolicyUrl": "https://beat-ai.xyz/en/privacy",
+  "termsOfServiceUrl": "https://beat-ai.xyz/en/termini",
+  "keywords": [
+    "beatai",
+    "mcp",
+    "mcp-apps",
+    "games",
+    "logic-puzzles",
+    "deduction",
+    "sparring"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "beatai-arena": {
+      "type": "http",
+      "url": "https://beat-ai.xyz/api/mcp"
+    }
+  }
+}

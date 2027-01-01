@@ -202,6 +202,7 @@ export async function startMcpHttpServer(
       res.writeHead(200, {
         "Content-Type": "application/mcp-server-card+json; charset=utf-8",
         "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        Link: '<https://beat-ai.xyz/llms.txt>; rel="describedby"',
         "Access-Control-Allow-Origin": "*",
       });
       res.end(JSON.stringify(card));

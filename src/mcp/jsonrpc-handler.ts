@@ -31,6 +31,7 @@ import {
   JSONRPC_METHOD_NOT_FOUND,
   MCP_DEFAULT_LEGACY_VERSION,
   MCP_HEADER_MISMATCH_ERROR,
+  MCP_LEGACY_COMPAT_VERSIONS,
   MCP_MODERN_VERSION,
   MCP_SUPPORTED_VERSIONS,
   MCP_UI_EXTENSION_ID,
@@ -39,7 +40,7 @@ import {
   SERVER_INFO,
   type JsonRpcId,
   type JsonRpcResponse,
-  type McpSupportedVersion,
+  type McpAcceptedVersion,
   type McpToolCallResult,
 } from "./protocol-types.ts";
 
@@ -84,7 +85,7 @@ function hasValidSubdomainPrefix(hostname: string, suffix: string): boolean {
 }
 
 const SERVER_INSTRUCTIONS =
-  'BeatAI Arena hosts Humans-vs-AI logic & deduction challenges in IT/EN/FR/ES. Interactive game moves run through app-only MCP Apps tools (visibility: ["app"]) to keep puzzles spoiler-free. For Beat Your AI Sparring, invoke beatai_spar_start and beatai_spar_move under 3-lives pure-deduction rules.';
+  'Stateless zero-PII Humans-vs-AI logic & deduction games in IT/EN/FR/ES (no accounts, no data stored, zero DB writes). Start with beatai_catalog or launch directly: beatai_play_daily (La Talpa 3x4/4x4/Bluff, 3 lives), beatai_play_trial (60s Processo real-vs-AI-fake), beatai_play_weekly (7 games), or beatai_scoreboard (Season 1 standings). Interactive moves use app-only MCP Apps tools (visibility: ["app"]) to keep boards spoiler-free. For head-to-head Beat Your AI Sparring, call beatai_spar_start and beatai_spar_move strictly from revealed clues (scored on accuracy only, never timer speed).';
 
 export function isAllowedOrigin(origin: string | null): boolean {
   if (origin === null || origin === "") return true;
@@ -177,8 +178,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isSupportedVersion(version: string): version is McpSupportedVersion {
-  return (MCP_SUPPORTED_VERSIONS as readonly string[]).includes(version);
+function isLegacyCompatVersion(version: string): boolean {
+  return (MCP_LEGACY_COMPAT_VERSIONS as readonly string[]).includes(version);
+}
+
+function isAcceptedVersion(version: string): version is McpAcceptedVersion {
+  return version === MCP_MODERN_VERSION || isLegacyCompatVersion(version);
 }
 
 function extractSafeId(body: unknown): JsonRpcId {
@@ -297,7 +302,7 @@ export async function handleMcpJsonRpc(
       ? params.protocolVersion
       : undefined;
 
-  if (initVersion !== undefined && !isSupportedVersion(initVersion)) {
+  if (initVersion !== undefined && !isAcceptedVersion(initVersion)) {
     return makeErrorResponse(
       id,
       MCP_UNSUPPORTED_PROTOCOL_ERROR,
@@ -354,7 +359,7 @@ export async function handleMcpJsonRpc(
   }
 
   const requestedVersion = initVersion ?? headerVersion ?? metaVersion;
-  if (requestedVersion !== undefined && !isSupportedVersion(requestedVersion)) {
+  if (requestedVersion !== undefined && !isAcceptedVersion(requestedVersion)) {
     return makeErrorResponse(
       id,
       MCP_UNSUPPORTED_PROTOCOL_ERROR,
@@ -368,9 +373,25 @@ export async function handleMcpJsonRpc(
     );
   }
 
+  if (
+    method === "server/discover" &&
+    ((headerVersion !== undefined && isLegacyCompatVersion(headerVersion)) ||
+      (metaVersion !== undefined && isLegacyCompatVersion(metaVersion)))
+  ) {
+    return makeErrorResponse(
+      id,
+      MCP_UNSUPPORTED_PROTOCOL_ERROR,
+      "Method 'server/discover' requires modern protocol version '2026-07-28'.",
+      400,
+      MCP_MODERN_VERSION,
+      { supported: [...MCP_SUPPORTED_VERSIONS] },
+    );
+  }
+
   const isModern =
     requestedVersion === MCP_MODERN_VERSION || method === "server/discover";
-  const negotiatedVersion: McpSupportedVersion =
+  const isLegacy2024 = requestedVersion === "2024-11-05";
+  const negotiatedVersion: McpAcceptedVersion =
     requestedVersion ??
     (isModern ? MCP_MODERN_VERSION : MCP_DEFAULT_LEGACY_VERSION);
 
@@ -478,11 +499,13 @@ export async function handleMcpJsonRpc(
       }
 
       case "tools/list": {
-        result = {
-          tools: MCP_TOOLS,
-          ttlMs: 300_000,
-          cacheScope: "public",
-        };
+        result = isLegacy2024
+          ? { tools: MCP_TOOLS }
+          : {
+              tools: MCP_TOOLS,
+              ttlMs: 300_000,
+              cacheScope: "public",
+            };
         break;
       }
 
@@ -499,11 +522,13 @@ export async function handleMcpJsonRpc(
       }
 
       case "resources/list": {
-        result = {
-          resources: MCP_RESOURCES,
-          ttlMs: 3_600_000,
-          cacheScope: "public",
-        };
+        result = isLegacy2024
+          ? { resources: MCP_RESOURCES }
+          : {
+              resources: MCP_RESOURCES,
+              ttlMs: 3_600_000,
+              cacheScope: "public",
+            };
         break;
       }
 
@@ -516,33 +541,54 @@ export async function handleMcpJsonRpc(
         }
         const uiHtml = readAppUiResource(params.uri);
         if (uiHtml !== null) {
-          result = {
-            contents: [
-              {
-                uri: params.uri,
-                mimeType: MCP_APP_MIME_TYPE,
-                text: uiHtml,
-                _meta: { ui: UI_RESOURCE_META },
-              },
-            ],
-            ttlMs: 3_600_000,
-            cacheScope: "public",
-          };
+          result = isLegacy2024
+            ? {
+                contents: [
+                  {
+                    uri: params.uri,
+                    mimeType: MCP_APP_MIME_TYPE,
+                    text: uiHtml,
+                    _meta: { ui: UI_RESOURCE_META },
+                  },
+                ],
+              }
+            : {
+                contents: [
+                  {
+                    uri: params.uri,
+                    mimeType: MCP_APP_MIME_TYPE,
+                    text: uiHtml,
+                    _meta: { ui: UI_RESOURCE_META },
+                  },
+                ],
+                ttlMs: 3_600_000,
+                cacheScope: "public",
+              };
           break;
         }
         const markdown = readMarkdownResource(params.uri);
         if (markdown !== null) {
-          result = {
-            contents: [
-              {
-                uri: params.uri,
-                mimeType: "text/markdown",
-                text: markdown,
-              },
-            ],
-            ttlMs: 3_600_000,
-            cacheScope: "public",
-          };
+          result = isLegacy2024
+            ? {
+                contents: [
+                  {
+                    uri: params.uri,
+                    mimeType: "text/markdown",
+                    text: markdown,
+                  },
+                ],
+              }
+            : {
+                contents: [
+                  {
+                    uri: params.uri,
+                    mimeType: "text/markdown",
+                    text: markdown,
+                  },
+                ],
+                ttlMs: 3_600_000,
+                cacheScope: "public",
+              };
           break;
         }
         throw new McpProtocolError(
@@ -552,11 +598,13 @@ export async function handleMcpJsonRpc(
       }
 
       case "prompts/list": {
-        result = {
-          prompts: MCP_PROMPTS,
-          ttlMs: 300_000,
-          cacheScope: "public",
-        };
+        result = isLegacy2024
+          ? { prompts: MCP_PROMPTS }
+          : {
+              prompts: MCP_PROMPTS,
+              ttlMs: 300_000,
+              cacheScope: "public",
+            };
         break;
       }
 

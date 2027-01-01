@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "beatai-arena",
   "display_name": "BeatAI Arena",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Free Humans-vs-AI logic & deduction challenges natively inside Claude Desktop (La Talpa, Processo, 7 weekly games in IT/EN/FR/ES).",
   "author": {
     "name": "BeatAI",

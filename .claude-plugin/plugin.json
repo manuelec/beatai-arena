@@ -1,6 +1,6 @@
 {
   "name": "beatai-arena",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Play BeatAI Humans-vs-AI logic & deduction challenges (La Talpa, Processo, 7 weekly games) inside Claude Code with zero-trust isolation.",
   "author": {
     "name": "BeatAI",
@@ -17,5 +17,9 @@
     "./commands/sprint.md",
     "./commands/spar.md",
     "./commands/score.md"
-  ]
+  ],
+  "privacyPolicyUrl": "https://beat-ai.xyz/en/privacy",
+  "termsOfServiceUrl": "https://beat-ai.xyz/en/termini",
+  "documentationUrl": "https://beat-ai.xyz/en/guida",
+  "supportUrl": "https://github.com/manuelec/beatai-arena/issues"
 }

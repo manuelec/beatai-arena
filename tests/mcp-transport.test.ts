@@ -157,7 +157,7 @@ test("dist/cli.mjs: executes CLI commands (--version, --help, score, spar, play)
     encoding: "utf8",
   });
   assert.equal(ver.status, 0);
-  assert.match(ver.stdout.trim(), /^beatai-arena 0\.1\.0$/);
+  assert.match(ver.stdout.trim(), /^beatai-arena \d+\.\d+\.\d+$/);
 
   const help = spawnSync(process.execPath, [DIST_CLI, "--help"], {
     encoding: "utf8",

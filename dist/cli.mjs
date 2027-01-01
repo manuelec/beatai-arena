@@ -10250,12 +10250,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __factories["src/mcp/protocol-types.ts"] = function(exports, require, module) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UI_RESOURCE_META = exports.WEEKLY_ARENA_UI_URI = exports.DAILY_MOLE_UI_URI = exports.MCP_RATE_LIMIT_ERROR = exports.MCP_UNSUPPORTED_PROTOCOL_ERROR = exports.MCP_HEADER_MISMATCH_ERROR = exports.JSONRPC_INTERNAL_ERROR = exports.JSONRPC_METHOD_NOT_FOUND = exports.JSONRPC_INVALID_REQUEST = exports.JSONRPC_PARSE_ERROR = exports.MAX_VERIFY_BODY_BYTES = exports.MAX_MCP_BODY_BYTES = exports.SERVER_INFO = exports.MCP_APPS_PROTOCOL_VERSION = exports.MCP_UI_EXTENSION_ID = exports.MCP_APP_MIME_TYPE = exports.MCP_DEFAULT_LEGACY_VERSION = exports.MCP_SUPPORTED_VERSIONS = exports.MCP_LEGACY_VERSIONS = exports.MCP_MODERN_VERSION = exports.McpProtocolError = exports.JSONRPC_INVALID_PARAMS = void 0;
+exports.UI_RESOURCE_META = exports.WEEKLY_ARENA_UI_URI = exports.DAILY_MOLE_UI_URI = exports.MCP_RATE_LIMIT_ERROR = exports.MCP_UNSUPPORTED_PROTOCOL_ERROR = exports.MCP_HEADER_MISMATCH_ERROR = exports.JSONRPC_INTERNAL_ERROR = exports.JSONRPC_METHOD_NOT_FOUND = exports.JSONRPC_INVALID_REQUEST = exports.JSONRPC_PARSE_ERROR = exports.MAX_VERIFY_BODY_BYTES = exports.MAX_MCP_BODY_BYTES = exports.SERVER_INFO = exports.MCP_APPS_PROTOCOL_VERSION = exports.MCP_UI_EXTENSION_ID = exports.MCP_APP_MIME_TYPE = exports.MCP_DEFAULT_LEGACY_VERSION = exports.MCP_SUPPORTED_VERSIONS = exports.MCP_LEGACY_COMPAT_VERSIONS = exports.MCP_LEGACY_VERSIONS = exports.MCP_MODERN_VERSION = exports.McpProtocolError = exports.JSONRPC_INVALID_PARAMS = void 0;
 const types_ts_1 = __req("src/sparring/types.ts");
 Object.defineProperty(exports, "JSONRPC_INVALID_PARAMS", { enumerable: true, get: function () { return types_ts_1.JSONRPC_INVALID_PARAMS; } });
 Object.defineProperty(exports, "McpProtocolError", { enumerable: true, get: function () { return types_ts_1.McpProtocolError; } });
 exports.MCP_MODERN_VERSION = "2026-07-28";
 exports.MCP_LEGACY_VERSIONS = ["2025-11-25", "2025-03-26"];
+exports.MCP_LEGACY_COMPAT_VERSIONS = [
+    "2025-11-25",
+    "2025-03-26",
+    "2024-11-05",
+];
 exports.MCP_SUPPORTED_VERSIONS = [
     "2026-07-28",
     "2025-11-25",
@@ -10267,7 +10272,30 @@ exports.MCP_UI_EXTENSION_ID = "io.modelcontextprotocol/ui";
 exports.MCP_APPS_PROTOCOL_VERSION = "2026-01-26";
 exports.SERVER_INFO = {
     name: "beatai-arena",
-    version: "0.1.0",
+    title: "BeatAI Arena",
+    version: "0.1.1",
+    icons: [
+        {
+            src: "https://beat-ai.xyz/icon.svg",
+            mimeType: "image/svg+xml",
+            sizes: ["any"],
+        },
+        {
+            src: "https://beat-ai.xyz/apple-icon.png",
+            mimeType: "image/png",
+            sizes: ["180x180"],
+        },
+        {
+            src: "https://beat-ai.xyz/icon-192.png",
+            mimeType: "image/png",
+            sizes: ["192x192"],
+        },
+        {
+            src: "https://beat-ai.xyz/icon-512.png",
+            mimeType: "image/png",
+            sizes: ["512x512"],
+        },
+    ],
 };
 exports.MAX_MCP_BODY_BYTES = 32 * 1024;
 exports.MAX_VERIFY_BODY_BYTES = 16 * 1024;
@@ -21120,6 +21148,22 @@ function buildServerCard(mcpEndpointUrl) {
             {
                 src: `${types_ts_1.SITE_URL}/icon.svg`,
                 mimeType: "image/svg+xml",
+                sizes: ["any"],
+            },
+            {
+                src: `${types_ts_1.SITE_URL}/apple-icon.png`,
+                mimeType: "image/png",
+                sizes: ["180x180"],
+            },
+            {
+                src: `${types_ts_1.SITE_URL}/icon-192.png`,
+                mimeType: "image/png",
+                sizes: ["192x192"],
+            },
+            {
+                src: `${types_ts_1.SITE_URL}/icon-512.png`,
+                mimeType: "image/png",
+                sizes: ["512x512"],
             },
         ],
         remotes: remoteUrls.map((url) => ({
@@ -22201,6 +22245,308 @@ function readAppUiResource(uri) {
 }
 
 };
+__factories["src/mcp/tool-output-schemas.ts"] = function(exports, require, module) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.TOOL_OUTPUT_SCHEMAS = void 0;
+/**
+ * JSON Schema outputSchema contracts for all 10 BeatAI Arena MCP tools.
+ * Kept separate from manifest-catalog.ts so each module stays well below line ceilings.
+ * Must stay in parity with `beatai/lib/mcp/tool-output-schemas.ts`.
+ */
+const LOCALE_SCHEMA = {
+    type: "string",
+    enum: ["it", "en", "fr", "es"],
+};
+const DAILY_MODE_SCHEMA = {
+    type: "string",
+    enum: ["standard", "weekend-4x4", "bluff"],
+};
+const DAILY_STATUS_SCHEMA = {
+    type: "string",
+    enum: ["playing", "won", "lost"],
+};
+const SEASON_SCHEMA = {
+    type: "object",
+    properties: {
+        phase: { type: "string", enum: ["preseason", "season"] },
+        roundNumber: { type: ["integer", "null"] },
+        badgeCode: { type: "string" },
+        launchDateIso: { type: "string" },
+    },
+    required: ["phase", "badgeCode"],
+};
+const PUBLIC_DAILY_BOARD_SCHEMA = {
+    type: "object",
+    properties: {
+        cols: { type: "integer" },
+        rows: { type: "integer" },
+        truthRule: { type: "string", enum: ["always-true", "role-bound"] },
+        cells: { type: "array", items: { type: "object" } },
+        clues: { type: "array", items: { type: "object" } },
+    },
+    required: ["cols", "rows", "truthRule", "cells", "clues"],
+};
+const SCOREBOARD_SCHEMA = {
+    type: "object",
+    properties: {
+        locale: LOCALE_SCHEMA,
+        season: SEASON_SCHEMA,
+        source: { type: "string", enum: ["live", "offline"] },
+        totals: {
+            type: "object",
+            properties: {
+                humanPoints: { type: "number" },
+                aiPoints: { type: "number" },
+                humanWins: { type: "integer" },
+                aiWins: { type: "integer" },
+                attempts: { type: "integer" },
+            },
+            required: ["humanPoints", "aiPoints", "humanWins", "aiWins", "attempts"],
+        },
+        byGame: { type: "array", items: { type: "object" } },
+        byModel: { type: "array", items: { type: "object" } },
+        webUrl: { type: "string", format: "uri" },
+    },
+    required: [
+        "locale",
+        "season",
+        "source",
+        "totals",
+        "byGame",
+        "byModel",
+        "webUrl",
+    ],
+};
+exports.TOOL_OUTPUT_SCHEMAS = {
+    beatai_app_daily_hint: {
+        type: "object",
+        properties: {
+            status: DAILY_STATUS_SCHEMA,
+            hint: {
+                type: ["object", "null"],
+                properties: {
+                    targetCell: { type: "integer" },
+                    targetCoord: { type: "string" },
+                    hintClueCells: { type: "array", items: { type: "integer" } },
+                    hintClueCoords: { type: "array", items: { type: "string" } },
+                    message: { type: "string" },
+                },
+            },
+            hintsUsed: { type: "integer" },
+            sessionToken: { type: "string" },
+        },
+        required: ["status", "hint", "hintsUsed", "sessionToken"],
+    },
+    beatai_app_daily_move: {
+        type: "object",
+        properties: {
+            outcome: { type: "string", enum: ["correct", "wrong", "unforced"] },
+            status: DAILY_STATUS_SCHEMA,
+            livesRemaining: { type: "integer", minimum: 0, maximum: 3 },
+            mistakes: { type: "integer", minimum: 0 },
+            hintsUsed: { type: "integer", minimum: 0 },
+            unforcedAttempts: { type: "integer", minimum: 0 },
+            board: PUBLIC_DAILY_BOARD_SCHEMA,
+            activeClueCell: { type: ["integer", "null"] },
+            sessionToken: { type: "string" },
+            sparringCommitToken: { type: "string" },
+            shareCard: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "outcome",
+            "status",
+            "livesRemaining",
+            "mistakes",
+            "hintsUsed",
+            "unforcedAttempts",
+            "board",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+    beatai_app_weekly_action: {
+        type: "object",
+        properties: {
+            ok: { type: "boolean" },
+            status: DAILY_STATUS_SCHEMA,
+            feedback: { type: "string" },
+            state: { type: "object" },
+            sessionToken: { type: "string" },
+            shareCard: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: ["ok", "status", "feedback", "sessionToken", "webUrl"],
+    },
+    beatai_catalog: {
+        type: "object",
+        properties: {
+            schemaVersion: { type: "string" },
+            locale: LOCALE_SCHEMA,
+            romeDateIso: { type: "string" },
+            publicationWeek: { type: "string" },
+            season: SEASON_SCHEMA,
+            daily: { type: "object" },
+            weekly: { type: "array", items: { type: "object" } },
+            trial: { type: "array", items: { type: "object" } },
+            scoreboard: SCOREBOARD_SCHEMA,
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "schemaVersion",
+            "locale",
+            "romeDateIso",
+            "publicationWeek",
+            "season",
+            "daily",
+            "weekly",
+            "trial",
+            "scoreboard",
+            "webUrl",
+        ],
+    },
+    beatai_play_daily: {
+        type: "object",
+        properties: {
+            dateIso: { type: "string" },
+            issueCode: { type: "string" },
+            mode: DAILY_MODE_SCHEMA,
+            locale: LOCALE_SCHEMA,
+            status: DAILY_STATUS_SCHEMA,
+            livesRemaining: { type: "integer", minimum: 0, maximum: 3 },
+            mistakes: { type: "integer", minimum: 0 },
+            hintsUsed: { type: "integer", minimum: 0 },
+            unforcedAttempts: { type: "integer", minimum: 0 },
+            board: PUBLIC_DAILY_BOARD_SCHEMA,
+            activeClueCell: { type: ["integer", "null"] },
+            sessionToken: { type: "string" },
+            rulesSummary: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "dateIso",
+            "issueCode",
+            "mode",
+            "locale",
+            "status",
+            "livesRemaining",
+            "board",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+    beatai_play_trial: {
+        type: "object",
+        properties: {
+            kind: { type: "string", const: "trial" },
+            caseId: { type: "string" },
+            code: { type: "string" },
+            locale: LOCALE_SCHEMA,
+            title: { type: "string" },
+            tagline: { type: "string" },
+            totalSteps: { type: "integer" },
+            stepIndex: { type: "integer" },
+            currentStep: { type: "object" },
+            score: { type: "integer" },
+            streak: { type: "integer" },
+            sessionToken: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "kind",
+            "caseId",
+            "locale",
+            "totalSteps",
+            "stepIndex",
+            "currentStep",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+    beatai_play_weekly: {
+        type: "object",
+        properties: {
+            kind: { type: "string", const: "weekly" },
+            game: { type: "string" },
+            level: { type: "string", enum: ["base", "intermediate", "advanced"] },
+            locale: LOCALE_SCHEMA,
+            puzzleId: { type: "string" },
+            stakePoints: { type: "integer" },
+            timeLimitMs: { type: "integer" },
+            round: { type: "object" },
+            sessionToken: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "kind",
+            "game",
+            "level",
+            "locale",
+            "puzzleId",
+            "stakePoints",
+            "timeLimitMs",
+            "round",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+    beatai_scoreboard: SCOREBOARD_SCHEMA,
+    beatai_spar_move: {
+        type: "object",
+        properties: {
+            outcome: { type: "string", enum: ["correct", "wrong", "unforced"] },
+            status: DAILY_STATUS_SCHEMA,
+            livesRemaining: { type: "integer", minimum: 0, maximum: 3 },
+            mistakes: { type: "integer", minimum: 0 },
+            unforcedAttempts: { type: "integer", minimum: 0 },
+            board: PUBLIC_DAILY_BOARD_SCHEMA,
+            sessionToken: { type: "string" },
+            sparringScorecard: { type: "object" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "outcome",
+            "status",
+            "livesRemaining",
+            "mistakes",
+            "unforcedAttempts",
+            "board",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+    beatai_spar_start: {
+        type: "object",
+        properties: {
+            sparringId: { type: "string" },
+            dateIso: { type: "string" },
+            issueCode: { type: "string" },
+            mode: DAILY_MODE_SCHEMA,
+            locale: LOCALE_SCHEMA,
+            hasHumanBaseline: { type: "boolean" },
+            livesRemaining: { type: "integer", minimum: 0, maximum: 3 },
+            board: PUBLIC_DAILY_BOARD_SCHEMA,
+            sessionToken: { type: "string" },
+            instructions: { type: "string" },
+            webUrl: { type: "string", format: "uri" },
+        },
+        required: [
+            "sparringId",
+            "dateIso",
+            "issueCode",
+            "mode",
+            "locale",
+            "hasHumanBaseline",
+            "livesRemaining",
+            "board",
+            "sessionToken",
+            "webUrl",
+        ],
+    },
+};
+
+};
 __factories["src/mcp/manifest-catalog.ts"] = function(exports, require, module) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -22211,16 +22557,18 @@ const types_ts_1 = __req("src/engines/types.ts");
 const daily_render_ts_1 = __req("src/sparring/daily-render.ts");
 const apps_ui_ts_1 = __req("src/mcp/apps-ui.ts");
 const protocol_types_ts_1 = __req("src/mcp/protocol-types.ts");
+const tool_output_schemas_ts_1 = __req("src/mcp/tool-output-schemas.ts");
 const VALID_PROMPT_GAMES = new Set(levels_ts_1.PLAY_GAMES);
 const VALID_PROMPT_LEVELS = new Set(types_ts_1.PUZZLE_LEVELS);
 const COMMIT_TOKEN_RE = /^[a-zA-Z0-9_.-]{1,512}$/;
 /**
  * Deterministic alphabetically sorted catalog of all 10 BeatAI Arena MCP tools.
+ * Must stay in exact parity with `beatai-arena/src/mcp/manifest-catalog.ts`.
  */
 exports.MCP_TOOLS = [
     {
         name: "beatai_app_daily_hint",
-        description: "App-only hint spotlight for La Talpa (highlights synergistic clue cards without revealing the hidden cell identity).",
+        description: "Stateless read-only app-only hint tool for La Talpa (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI when a player asks for the next logical step. Inputs: signed bms1 sessionToken. Returns targetCell, synergistic hintClueCells, localized message, updated hintsUsed, and refreshed sessionToken without revealing hidden identities.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22233,6 +22581,7 @@ exports.MCP_TOOLS = [
             required: ["sessionToken"],
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_app_daily_hint,
         annotations: {
             title: "Daily Dossier Clue Hint",
             readOnlyHint: true,
@@ -22246,7 +22595,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_app_daily_move",
-        description: "App-only deduction move submission for La Talpa enforcing 3-lives pure-deduction rules and minting a spoiler-free sparring commitment token upon completion.",
+        description: "Stateless read-only app-only move verifier for La Talpa (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI to evaluate a player deduction under 3-lives pure-deduction rules. Inputs: signed bms1 sessionToken, cellIndex (0..15), and guess ('agent' or 'mole'). Returns updated board, outcome, livesRemaining, refreshed sessionToken, and signed bsc1 sparringCommitToken on completion.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22257,6 +22606,7 @@ exports.MCP_TOOLS = [
             required: ["sessionToken", "cellIndex", "guess"],
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_app_daily_move,
         annotations: {
             title: "Submit Daily Deduction Move",
             readOnlyHint: true,
@@ -22270,7 +22620,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_app_weekly_action",
-        description: "App-only move/answer verifier for Processo trials and all 7 BeatAI weekly challenges (strictly read-only, zero DB writes).",
+        description: "Stateless read-only app-only move verifier for Processo trials and all 7 BeatAI weekly challenges (zero user data stored, no account linkage, zero DB writes). Use inside the MCP App UI to check a single player action or answer. Inputs: signed bms1 sessionToken, action enum, and action payload object. Returns ok, status, feedback, updated state, refreshed sessionToken, and optional shareCard.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22309,6 +22659,7 @@ exports.MCP_TOOLS = [
             required: ["sessionToken", "action", "payload"],
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_app_weekly_action,
         annotations: {
             title: "Submit Weekly or Trial Action",
             readOnlyHint: true,
@@ -22322,7 +22673,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_catalog",
-        description: "Lists today's Europe/Rome daily dossier, all 7 weekly Humans-vs-AI challenges, 3 Processo cases, and current Season status in IT/EN/FR/ES.",
+        description: "Stateless read-only catalog reader for BeatAI Arena (zero user data stored, no account linkage, zero DB writes). Use when a user asks what games are available today or wants to pick a challenge. Inputs: optional locale ('it', 'en', 'fr', 'es'; default 'it'). Returns today's Europe/Rome daily dossier, 7 weekly challenges, 3 Processo cases, Season status, and aggregate scoreboard.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22330,6 +22681,7 @@ exports.MCP_TOOLS = [
             },
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_catalog,
         annotations: {
             title: "BeatAI Arena Catalog",
             readOnlyHint: true,
@@ -22343,7 +22695,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_play_daily",
-        description: "Launches today's deterministic La Talpa daily deduction dossier (Mon-Fri 3x4, Sat 4x4 Network, Sun Double Agents) with interactive dark-first MCP Apps UI.",
+        description: "Stateless read-only launcher for today's deterministic La Talpa daily deduction dossier (zero user data stored, no account linkage, zero DB writes). Use when a user wants a quick logic break (Mon-Fri 3x4, Sat 4x4 Network, Sun Double Agents). Inputs: optional dateIso (YYYY-MM-DD), mode, and locale ('it', 'en', 'fr', 'es'). Returns spoiler-free public board, 3 lives, rulesSummary, and signed bms1 sessionToken with interactive MCP App UI.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22357,6 +22709,7 @@ exports.MCP_TOOLS = [
             },
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_play_daily,
         annotations: {
             title: "Play La Talpa (Daily Deduction)",
             readOnlyHint: true,
@@ -22374,7 +22727,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_play_trial",
-        description: "Launches a 5-step Processo AI interrogation trial case in IT/EN/FR/ES with zero-leak public step projection.",
+        description: "Stateless read-only launcher for a 5-step Processo AI interrogation trial case (zero user data stored, no account linkage, zero DB writes). Use when a user wants a 60-second real-vs-AI-fake challenge. Inputs: optional caseId and locale ('it', 'en', 'fr', 'es'). Returns case metadata, zero-leak first step, score/streak counters, and signed bms1 sessionToken with interactive MCP App UI.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22383,6 +22736,7 @@ exports.MCP_TOOLS = [
             },
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_play_trial,
         annotations: {
             title: "Play Processo (60s AI Interrogation)",
             readOnlyHint: true,
@@ -22400,7 +22754,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_play_weekly",
-        description: "Launches any of the 7 weekly BeatAI Humans-vs-AI challenges at base, intermediate, or advanced difficulty with spoiler-free public round data.",
+        description: "Stateless read-only launcher for all 7 weekly BeatAI Humans-vs-AI challenges (zero user data stored, no account linkage, zero DB writes). Use when a user chooses firewall-defense, circuit-path, ai-reasoning-error, word-grid, connections, sudoku, or sequence. Inputs: required game slug plus optional level ('base', 'intermediate', 'advanced') and locale. Returns spoiler-free public round data, stakePoints, timeLimitMs, and signed bms1 sessionToken.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22422,6 +22776,7 @@ exports.MCP_TOOLS = [
             required: ["game"],
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_play_weekly,
         annotations: {
             title: "Play Weekly BeatAI Challenge",
             readOnlyHint: true,
@@ -22439,7 +22794,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_scoreboard",
-        description: "Reads the public Zero-PII BeatAI Humans vs AI weighted Season scoreboard, per-game breakdown, and AI model aggregates.",
+        description: "Stateless read-only reader for the public Zero-PII BeatAI Humans vs AI scoreboard (zero user data stored, no account linkage, zero DB writes). Use when a user asks how Humans compare against AI this Season. Inputs: optional locale ('it', 'en', 'fr', 'es'). Returns weighted points, raw wins, per-game rows, AI model aggregates, and Season phase (falls back cleanly offline).",
         inputSchema: {
             type: "object",
             properties: {
@@ -22447,6 +22802,7 @@ exports.MCP_TOOLS = [
             },
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_scoreboard,
         annotations: {
             title: "BeatAI Humans vs AI Scoreboard",
             readOnlyHint: true,
@@ -22460,7 +22816,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_spar_move",
-        description: "Submits an AI deduction move during Beat-Your-AI Sparring under strict 3-lives rules, returning an accuracy-only scorecard upon completion.",
+        description: "Stateless read-only move evaluator for Beat-Your-AI Sparring (zero user data stored, no account linkage, zero DB writes). Use after beatai_spar_start to submit each AI deduction strictly from revealed clues under 3-lives rules. Inputs: signed bms1 sessionToken plus cellIndex (0..15) and guess ('agent' or 'mole'). Returns outcome, livesRemaining, updated board, refreshed sessionToken, and accuracy-only sparringScorecard on completion.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22480,6 +22836,7 @@ exports.MCP_TOOLS = [
             required: ["sessionToken"],
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_spar_move,
         annotations: {
             title: "Submit Beat-Your-AI Sparring Move",
             readOnlyHint: true,
@@ -22493,7 +22850,7 @@ exports.MCP_TOOLS = [
     },
     {
         name: "beatai_spar_start",
-        description: "Starts a cold-start Beat-Your-AI Sparring run (optionally locked to a verified human bsc1 commitment token) under 3-lives pure-deduction rules.",
+        description: "Stateless read-only starter for a cold-start Beat-Your-AI Sparring run (zero user data stored, no account linkage, zero DB writes). Use when a human wants the AI to attempt the same La Talpa board head-to-head on deductive accuracy only. Inputs: optional signed bsc1 commitToken (or dateIso, mode, locale). Returns sparringId, initial public board, 3 lives, hasHumanBaseline flag, and signed bms1 sessionToken.",
         inputSchema: {
             type: "object",
             properties: {
@@ -22508,6 +22865,7 @@ exports.MCP_TOOLS = [
             },
             additionalProperties: false,
         },
+        outputSchema: tool_output_schemas_ts_1.TOOL_OUTPUT_SCHEMAS.beatai_spar_start,
         annotations: {
             title: "Start Beat-Your-AI Sparring Run",
             readOnlyHint: true,
@@ -22732,7 +23090,7 @@ function hasValidSubdomainPrefix(hostname, suffix) {
     const prefix = hostname.slice(0, hostname.length - suffix.length);
     return SUBDOMAIN_PREFIX_RE.test(prefix);
 }
-const SERVER_INSTRUCTIONS = 'BeatAI Arena hosts Humans-vs-AI logic & deduction challenges in IT/EN/FR/ES. Interactive game moves run through app-only MCP Apps tools (visibility: ["app"]) to keep puzzles spoiler-free. For Beat Your AI Sparring, invoke beatai_spar_start and beatai_spar_move under 3-lives pure-deduction rules.';
+const SERVER_INSTRUCTIONS = 'Stateless zero-PII Humans-vs-AI logic & deduction games in IT/EN/FR/ES (no accounts, no data stored, zero DB writes). Start with beatai_catalog or launch directly: beatai_play_daily (La Talpa 3x4/4x4/Bluff, 3 lives), beatai_play_trial (60s Processo real-vs-AI-fake), beatai_play_weekly (7 games), or beatai_scoreboard (Season 1 standings). Interactive moves use app-only MCP Apps tools (visibility: ["app"]) to keep boards spoiler-free. For head-to-head Beat Your AI Sparring, call beatai_spar_start and beatai_spar_move strictly from revealed clues (scored on accuracy only, never timer speed).';
 function isAllowedOrigin(origin) {
     if (origin === null || origin === "")
         return true;
@@ -22813,8 +23171,11 @@ function decodeMcpHeaderValue(raw) {
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function isSupportedVersion(version) {
-    return protocol_types_ts_1.MCP_SUPPORTED_VERSIONS.includes(version);
+function isLegacyCompatVersion(version) {
+    return protocol_types_ts_1.MCP_LEGACY_COMPAT_VERSIONS.includes(version);
+}
+function isAcceptedVersion(version) {
+    return version === protocol_types_ts_1.MCP_MODERN_VERSION || isLegacyCompatVersion(version);
 }
 function extractSafeId(body) {
     if (!isRecord(body))
@@ -22883,7 +23244,7 @@ async function handleMcpJsonRpc(rawBody, rawHeaders, options) {
     const initVersion = method === "initialize" && typeof params.protocolVersion === "string"
         ? params.protocolVersion
         : undefined;
-    if (initVersion !== undefined && !isSupportedVersion(initVersion)) {
+    if (initVersion !== undefined && !isAcceptedVersion(initVersion)) {
         return makeErrorResponse(id, protocol_types_ts_1.MCP_UNSUPPORTED_PROTOCOL_ERROR, "Unsupported protocol version", 400, protocol_types_ts_1.MCP_MODERN_VERSION, {
             supported: [...protocol_types_ts_1.MCP_SUPPORTED_VERSIONS],
             requested: initVersion,
@@ -22905,13 +23266,19 @@ async function handleMcpJsonRpc(rawBody, rawHeaders, options) {
         return makeErrorResponse(id, protocol_types_ts_1.MCP_HEADER_MISMATCH_ERROR, "Header mismatch: params._meta protocolVersion does not match initialize params.protocolVersion.", 400, protocol_types_ts_1.MCP_DEFAULT_LEGACY_VERSION);
     }
     const requestedVersion = initVersion ?? headerVersion ?? metaVersion;
-    if (requestedVersion !== undefined && !isSupportedVersion(requestedVersion)) {
+    if (requestedVersion !== undefined && !isAcceptedVersion(requestedVersion)) {
         return makeErrorResponse(id, protocol_types_ts_1.MCP_UNSUPPORTED_PROTOCOL_ERROR, "Unsupported protocol version", 400, protocol_types_ts_1.MCP_MODERN_VERSION, {
             supported: [...protocol_types_ts_1.MCP_SUPPORTED_VERSIONS],
             requested: requestedVersion,
         });
     }
+    if (method === "server/discover" &&
+        ((headerVersion !== undefined && isLegacyCompatVersion(headerVersion)) ||
+            (metaVersion !== undefined && isLegacyCompatVersion(metaVersion)))) {
+        return makeErrorResponse(id, protocol_types_ts_1.MCP_UNSUPPORTED_PROTOCOL_ERROR, "Method 'server/discover' requires modern protocol version '2026-07-28'.", 400, protocol_types_ts_1.MCP_MODERN_VERSION, { supported: [...protocol_types_ts_1.MCP_SUPPORTED_VERSIONS] });
+    }
     const isModern = requestedVersion === protocol_types_ts_1.MCP_MODERN_VERSION || method === "server/discover";
+    const isLegacy2024 = requestedVersion === "2024-11-05";
     const negotiatedVersion = requestedVersion ??
         (isModern ? protocol_types_ts_1.MCP_MODERN_VERSION : protocol_types_ts_1.MCP_DEFAULT_LEGACY_VERSION);
     const rawMcpMethod = headers["mcp-method"];
@@ -22991,11 +23358,13 @@ async function handleMcpJsonRpc(rawBody, rawHeaders, options) {
                 break;
             }
             case "tools/list": {
-                result = {
-                    tools: manifest_catalog_ts_1.MCP_TOOLS,
-                    ttlMs: 300_000,
-                    cacheScope: "public",
-                };
+                result = isLegacy2024
+                    ? { tools: manifest_catalog_ts_1.MCP_TOOLS }
+                    : {
+                        tools: manifest_catalog_ts_1.MCP_TOOLS,
+                        ttlMs: 300_000,
+                        cacheScope: "public",
+                    };
                 break;
             }
             case "tools/call": {
@@ -23007,11 +23376,13 @@ async function handleMcpJsonRpc(rawBody, rawHeaders, options) {
                 break;
             }
             case "resources/list": {
-                result = {
-                    resources: manifest_catalog_ts_1.MCP_RESOURCES,
-                    ttlMs: 3_600_000,
-                    cacheScope: "public",
-                };
+                result = isLegacy2024
+                    ? { resources: manifest_catalog_ts_1.MCP_RESOURCES }
+                    : {
+                        resources: manifest_catalog_ts_1.MCP_RESOURCES,
+                        ttlMs: 3_600_000,
+                        cacheScope: "public",
+                    };
                 break;
             }
             case "resources/read": {
@@ -23020,43 +23391,66 @@ async function handleMcpJsonRpc(rawBody, rawHeaders, options) {
                 }
                 const uiHtml = (0, apps_ui_ts_1.readAppUiResource)(params.uri);
                 if (uiHtml !== null) {
-                    result = {
-                        contents: [
-                            {
-                                uri: params.uri,
-                                mimeType: apps_ui_ts_1.MCP_APP_MIME_TYPE,
-                                text: uiHtml,
-                                _meta: { ui: apps_ui_ts_1.UI_RESOURCE_META },
-                            },
-                        ],
-                        ttlMs: 3_600_000,
-                        cacheScope: "public",
-                    };
+                    result = isLegacy2024
+                        ? {
+                            contents: [
+                                {
+                                    uri: params.uri,
+                                    mimeType: apps_ui_ts_1.MCP_APP_MIME_TYPE,
+                                    text: uiHtml,
+                                    _meta: { ui: apps_ui_ts_1.UI_RESOURCE_META },
+                                },
+                            ],
+                        }
+                        : {
+                            contents: [
+                                {
+                                    uri: params.uri,
+                                    mimeType: apps_ui_ts_1.MCP_APP_MIME_TYPE,
+                                    text: uiHtml,
+                                    _meta: { ui: apps_ui_ts_1.UI_RESOURCE_META },
+                                },
+                            ],
+                            ttlMs: 3_600_000,
+                            cacheScope: "public",
+                        };
                     break;
                 }
                 const markdown = (0, arena_service_ts_1.readMarkdownResource)(params.uri);
                 if (markdown !== null) {
-                    result = {
-                        contents: [
-                            {
-                                uri: params.uri,
-                                mimeType: "text/markdown",
-                                text: markdown,
-                            },
-                        ],
-                        ttlMs: 3_600_000,
-                        cacheScope: "public",
-                    };
+                    result = isLegacy2024
+                        ? {
+                            contents: [
+                                {
+                                    uri: params.uri,
+                                    mimeType: "text/markdown",
+                                    text: markdown,
+                                },
+                            ],
+                        }
+                        : {
+                            contents: [
+                                {
+                                    uri: params.uri,
+                                    mimeType: "text/markdown",
+                                    text: markdown,
+                                },
+                            ],
+                            ttlMs: 3_600_000,
+                            cacheScope: "public",
+                        };
                     break;
                 }
                 throw new protocol_types_ts_1.McpProtocolError(protocol_types_ts_1.JSONRPC_INVALID_PARAMS, "Resource not found.");
             }
             case "prompts/list": {
-                result = {
-                    prompts: manifest_catalog_ts_1.MCP_PROMPTS,
-                    ttlMs: 300_000,
-                    cacheScope: "public",
-                };
+                result = isLegacy2024
+                    ? { prompts: manifest_catalog_ts_1.MCP_PROMPTS }
+                    : {
+                        prompts: manifest_catalog_ts_1.MCP_PROMPTS,
+                        ttlMs: 300_000,
+                        cacheScope: "public",
+                    };
                 break;
             }
             case "prompts/get": {
@@ -23287,6 +23681,7 @@ async function startMcpHttpServer(options) {
             res.writeHead(200, {
                 "Content-Type": "application/mcp-server-card+json; charset=utf-8",
                 "Cache-Control": "public, max-age=3600, s-maxage=86400",
+                Link: '<https://beat-ai.xyz/llms.txt>; rel="describedby"',
                 "Access-Control-Allow-Origin": "*",
             });
             res.end(JSON.stringify(card));

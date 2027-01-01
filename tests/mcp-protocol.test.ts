@@ -804,3 +804,50 @@ test("mcp-protocol: rejects ai-reasoning-error at level 'base' upfront with -326
   const err = expectJsonRpcError(res.body);
   assert.equal(err.code, JSONRPC_INVALID_PARAMS);
 });
+
+test("mcp-protocol: supports legacy 2024-11-05 initialize, SEP-973 icons, outputSchema, and scanner-clean descriptions", async () => {
+  const init2024 = await handleMcpJsonRpc(
+    {
+      jsonrpc: "2.0",
+      id: 9070,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    },
+    {},
+    OPTS,
+  );
+  assert.equal(init2024.httpStatus, 200);
+  assert.equal(init2024.headers["Mcp-Protocol-Version"], "2024-11-05");
+  assert.ok(init2024.body && "result" in init2024.body);
+  const initRes = init2024.body.result as {
+    protocolVersion: string;
+    serverInfo: { icons: readonly unknown[]; version: string };
+  };
+  assert.equal(initRes.protocolVersion, "2024-11-05");
+  assert.equal(initRes.serverInfo.version, "0.1.1");
+  assert.ok(initRes.serverInfo.icons.length >= 4);
+
+  const list2024 = await handleMcpJsonRpc(
+    { jsonrpc: "2.0", id: 9071, method: "tools/list", params: {} },
+    { "mcp-protocol-version": "2024-11-05" },
+    OPTS,
+  );
+  assert.equal(list2024.httpStatus, 200);
+  assert.ok(list2024.body && "result" in list2024.body);
+  assert.equal("ttlMs" in (list2024.body.result as object), false);
+
+  const legacyDiscover = await handleMcpJsonRpc(
+    { jsonrpc: "2.0", id: 9072, method: "server/discover", params: {} },
+    { "mcp-protocol-version": "2024-11-05" },
+    OPTS,
+  );
+  assert.equal(legacyDiscover.httpStatus, 400);
+  assert.equal(expectJsonRpcError(legacyDiscover.body).code, -32022);
+
+  for (const tool of MCP_TOOLS) {
+    assert.ok(tool.description.startsWith("Stateless read-only "));
+    assert.equal(/\boverrides?\b/i.test(tool.description), false);
+    assert.equal(/\bpass\b/i.test(tool.description), false);
+    assert.ok(tool.outputSchema && tool.outputSchema.type === "object");
+  }
+});

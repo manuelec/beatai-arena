@@ -57,6 +57,11 @@ export {
 
 export const MCP_MODERN_VERSION = "2026-07-28" as const;
 export const MCP_LEGACY_VERSIONS = ["2025-11-25", "2025-03-26"] as const;
+export const MCP_LEGACY_COMPAT_VERSIONS = [
+  "2025-11-25",
+  "2025-03-26",
+  "2024-11-05",
+] as const;
 export const MCP_SUPPORTED_VERSIONS = [
   "2026-07-28",
   "2025-11-25",
@@ -65,6 +70,8 @@ export const MCP_SUPPORTED_VERSIONS = [
 export const MCP_DEFAULT_LEGACY_VERSION = "2025-11-25" as const;
 
 export type McpSupportedVersion = (typeof MCP_SUPPORTED_VERSIONS)[number];
+export type McpAcceptedVersion =
+  typeof MCP_MODERN_VERSION | (typeof MCP_LEGACY_COMPAT_VERSIONS)[number];
 
 export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app" as const;
 export const MCP_UI_EXTENSION_ID = "io.modelcontextprotocol/ui" as const;
@@ -72,7 +79,30 @@ export const MCP_APPS_PROTOCOL_VERSION = "2026-01-26" as const;
 
 export const SERVER_INFO = {
   name: "beatai-arena",
-  version: "0.1.0",
+  title: "BeatAI Arena",
+  version: "0.1.1",
+  icons: [
+    {
+      src: "https://beat-ai.xyz/icon.svg",
+      mimeType: "image/svg+xml",
+      sizes: ["any"],
+    },
+    {
+      src: "https://beat-ai.xyz/apple-icon.png",
+      mimeType: "image/png",
+      sizes: ["180x180"],
+    },
+    {
+      src: "https://beat-ai.xyz/icon-192.png",
+      mimeType: "image/png",
+      sizes: ["192x192"],
+    },
+    {
+      src: "https://beat-ai.xyz/icon-512.png",
+      mimeType: "image/png",
+      sizes: ["512x512"],
+    },
+  ],
 } as const;
 
 export const MAX_MCP_BODY_BYTES = 32 * 1024;
@@ -158,6 +188,7 @@ export type McpToolDefinition = {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Record<string, unknown>;
+  readonly outputSchema?: Record<string, unknown>;
   readonly annotations: ToolAnnotations;
   readonly _meta: {
     readonly ui: McpUiToolMeta;

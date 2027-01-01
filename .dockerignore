@@ -1,0 +1,11 @@
+node_modules
+.git
+.github
+coverage
+tests
+scripts
+docs
+plugins
+*.mcpb
+*.tgz
+.env*

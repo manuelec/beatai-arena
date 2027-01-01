@@ -228,6 +228,22 @@ export function buildServerCard(
       {
         src: `${SITE_URL}/icon.svg`,
         mimeType: "image/svg+xml",
+        sizes: ["any"],
+      },
+      {
+        src: `${SITE_URL}/apple-icon.png`,
+        mimeType: "image/png",
+        sizes: ["180x180"],
+      },
+      {
+        src: `${SITE_URL}/icon-192.png`,
+        mimeType: "image/png",
+        sizes: ["192x192"],
+      },
+      {
+        src: `${SITE_URL}/icon-512.png`,
+        mimeType: "image/png",
+        sizes: ["512x512"],
       },
     ],
     remotes: remoteUrls.map((url) => ({

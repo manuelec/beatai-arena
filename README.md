@@ -9,6 +9,13 @@
 </p>
 
 <p align="center">
+  <a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=BeatAI%20Arena&connectorUrl=https%3A%2F%2Fbeat-ai.xyz%2Fapi%2Fmcp"><img src="https://img.shields.io/badge/Add_to-Claude-D97757?logo=claude&logoColor=white" alt="Add to Claude" /></a>
+  <a href="https://glama.ai/mcp/connectors/io.github.manuelec/beatai-arena"><img src="https://glama.ai/mcp/connectors/io.github.manuelec/beatai-arena/badges/score.svg" alt="BeatAI Arena on Glama" /></a>
+  <a href="https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522beatai-arena%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%3A%2F%2Fbeat-ai.xyz%2Fapi%2Fmcp%2522%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-007ACC?logo=visualstudiocode&logoColor=white" alt="Install in VS Code" /></a>
+  <a href="https://cursor.com/install-mcp?name=beatai-arena&config=eyJ1cmwiOiJodHRwczovL2JlYXQtYWkueHl6L2FwaS9tY3AifQ%3D%3D"><img src="https://img.shields.io/badge/Install_in-Cursor_/_Grok_Build-18191D" alt="Install in Cursor / Grok Build" /></a>
+</p>
+
+<p align="center">
   Short, sharp logic and deduction games for the 5–10 minutes you spend waiting on a build, a test suite, or a coding agent.<br />
   Free, MIT-licensed, zero runtime dependencies, no accounts, no tracking.
 </p>
@@ -138,4 +145,4 @@ npm test
 
 ## License
 
-[MIT](LICENSE) — © 2026 BeatAI / manuelec.
+[MIT](LICENSE) — © 2026 BeatAI / manuelec. Privacy details in [PRIVACY.md](PRIVACY.md) and [beat-ai.xyz/en/privacy](https://beat-ai.xyz/en/privacy); terms in [beat-ai.xyz/en/termini](https://beat-ai.xyz/en/termini). PNG icon fallback for directories lives at `assets/icon-512.png`.

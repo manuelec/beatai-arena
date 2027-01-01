@@ -3,7 +3,7 @@
   "name": "io.github.manuelec/beatai-arena",
   "title": "BeatAI Arena",
   "description": "Free Humans-vs-AI logic & deduction challenges natively inside AI assistants (MCP Apps).",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://beat-ai.xyz",
   "repository": {
     "url": "https://github.com/manuelec/beatai-arena",
@@ -12,7 +12,23 @@
   "icons": [
     {
       "src": "https://beat-ai.xyz/icon.svg",
-      "mimeType": "image/svg+xml"
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://beat-ai.xyz/apple-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"]
+    },
+    {
+      "src": "https://beat-ai.xyz/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": ["192x192"]
+    },
+    {
+      "src": "https://beat-ai.xyz/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
     }
   ],
   "remotes": [
